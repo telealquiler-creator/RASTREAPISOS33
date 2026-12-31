@@ -87,6 +87,7 @@ export const ROLE_RANK: Record<UserRole, number> = {
   verificador: 3,
   captador: 3,
   propietario: 4,
+  inmobiliaria: 4,
   cliente: 4,
 };
 
@@ -277,9 +278,9 @@ export function getEffectiveConditions(
 export function getAllowedChildRoles(parentRole: UserRole): UserRole[] {
   switch (parentRole) {
     case 'central':
-      return ['central', 'distribuidor', 'verificador', 'captador', 'afiliado', 'propietario', 'cliente'];
+      return ['central', 'distribuidor', 'verificador', 'captador', 'afiliado', 'propietario', 'inmobiliaria', 'cliente'];
     case 'distribuidor':
-      return ['verificador', 'captador', 'afiliado', 'propietario', 'cliente'];
+      return ['verificador', 'captador', 'afiliado', 'propietario', 'inmobiliaria', 'cliente'];
     case 'verificador':
     case 'captador':
       return ['afiliado', 'propietario', 'cliente'];

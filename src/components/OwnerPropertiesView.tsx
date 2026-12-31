@@ -32,6 +32,7 @@ import {
 } from '../lib/unifiedProperties';
 import { compressScreenshotFile } from '../lib/verifications';
 import { extractImagesFromZipFile } from '../lib/listingPhotos';
+import { MyAdsDashboardSection, type MyAdDraftItem } from './MyAdsDashboardSection';
 
 interface OwnerPropertiesViewProps {
   currentUserUid: string;
@@ -50,6 +51,7 @@ interface OwnerPropertiesViewProps {
   onChangeOwnerPropertyStatus: (id: string, status: OwnerPropertyStatus) => void;
   onDeleteOwnerProperty: (id: string) => void;
   onBackToSearch: () => void;
+  onNavigateView?: (view: import('../types').AppView) => void;
 }
 
 const STATUS_BADGES: Record<
@@ -93,9 +95,31 @@ export function OwnerPropertiesView({
   onChangeOwnerPropertyStatus,
   onDeleteOwnerProperty,
   onBackToSearch,
+  onNavigateView,
 }: OwnerPropertiesViewProps) {
   const [editingRecord, setEditingRecord] = useState<UnifiedPropertyRecord | null>(null);
-  const [showForm, setShowForm] = useState<boolean>(true);
+  const [showForm, setShowForm] = useState<boolean>(false);
+  const draftsStorageKey = `rastreapisos_ad_drafts_v1:${(currentUserEmail || currentUserUid || 'guest').toLowerCase()}`;
+  const [adDrafts, setAdDrafts] = useState<MyAdDraftItem[]>(() => {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return [];
+      const raw = window.localStorage.getItem(draftsStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const saveDrafts = (next: MyAdDraftItem[]) => {
+    setAdDrafts(next);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(draftsStorageKey, JSON.stringify(next));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [draft, setDraft] = useState<OwnerPropertyDraft>(() =>
     createEmptyOwnerPropertyDraft(currentUserName)
   );
@@ -364,8 +388,8 @@ export function OwnerPropertiesView({
           </button>
           <h1 className="mt-1 font-display text-xl font-extrabold text-[#06143d] sm:text-2xl">
             {isAdminUploadMode
-              ? 'Cargar propiedad (Admin)'
-              : 'CRM Propietario · Publicar piso'}
+              ? 'Mis anuncios · Gestión Admin'
+              : 'Mis anuncios'}
           </h1>
           <p className="mt-0.5 text-xs text-[#4f6278]">
             Sube o pega una captura completa de la web para extraer los datos automáticamente, añade las fotos y da de alta la propiedad en el listado.
@@ -943,6 +967,27 @@ export function OwnerPropertiesView({
             </button>
             <button
               type="button"
+              onClick={() => {
+                const nextDraft: MyAdDraftItem = {
+                  id: `draft_${Date.now()}`,
+                  title: `${draft.type} en ${draft.neighborhood || draft.city || 'sin ubicación'}`,
+                  city: draft.city || '',
+                  neighborhood: draft.neighborhood || '',
+                  price: Number(draft.price) || 0,
+                  operation: draft.operation || 'Alquiler',
+                  propertyType: draft.type || 'Piso',
+                  savedAt: new Date().toISOString(),
+                };
+                saveDrafts([nextDraft, ...adDrafts]);
+                setFeedback('Borrador guardado en Mis anuncios › Borradores.');
+                setShowForm(false);
+              }}
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#cfd6df] bg-white px-4 text-xs font-extrabold text-[#0f2342] hover:bg-[#f8fafc]"
+            >
+              <span>Guardar borrador</span>
+            </button>
+            <button
+              type="button"
               onClick={resetForm}
               className="inline-flex h-11 items-center justify-center rounded-xl border border-[#dce3ec] bg-white px-4 text-xs font-bold text-[#4f6278] hover:text-[#06143d]"
             >
@@ -952,107 +997,22 @@ export function OwnerPropertiesView({
         </form>
       )}
 
-      {/* Owner's published properties list */}
-      <section className="rounded-2xl border border-[#dce3ec] bg-white p-5">
-        <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-[#06143d]">
-          <Home className="h-5 w-5 text-[#0b7a4b]" aria-hidden="true" />
-          <span>
-            {isAdmin
-              ? `Altas directas de propietarios (${myProperties.length})`
-              : `Tus propiedades publicadas (${myProperties.length})`}
-          </span>
-        </h2>
-
-        {myProperties.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-[#cbd5e1] bg-[#f8fafc] px-4 py-6 text-center text-xs text-[#4f6278]">
-            Todavía no hay propiedades dadas de alta directamente. Completa el formulario
-            superior para publicarla.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {myProperties.map((prop) => {
-              const status = prop.ownerStatus || 'activo';
-              const badge = STATUS_BADGES[status];
-              return (
-                <article
-                  key={prop.id}
-                  className="flex flex-col gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-[#0f2342] px-2 py-0.5 font-mono text-[11px] font-bold text-white">
-                        {prop.rastreaReference}
-                      </span>
-                      <span
-                        className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${badge.className}`}
-                      >
-                        {badge.label}
-                      </span>
-                    </div>
-                    <h3 className="mt-1.5 text-sm font-extrabold text-[#06143d]">
-                      {prop.type} en {prop.neighborhood}, {prop.city} ·{' '}
-                      <span className="tabular-nums">{prop.price} €</span>
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#4f6278]">
-                      {prop.areaSqm} m² · {prop.rooms} hab. · {prop.advertiserName} ·{' '}
-                      {prop.phoneFull}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {status !== 'activo' ? (
-                      <button
-                        type="button"
-                        onClick={() => onChangeOwnerPropertyStatus(prop.id, 'activo')}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-                      >
-                        <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Activar</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onChangeOwnerPropertyStatus(prop.id, 'pausado')}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
-                      >
-                        <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Pausar</span>
-                      </button>
-                    )}
-                    {status !== 'alquilado' && (
-                      <button
-                        type="button"
-                        onClick={() => onChangeOwnerPropertyStatus(prop.id, 'alquilado')}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 text-xs font-bold text-[#0f2342] hover:bg-slate-100"
-                      >
-                        <span>Alquilado</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(prop)}
-                      aria-label={`Editar ${prop.rastreaReference}`}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 text-xs font-bold text-[#0f2342] hover:bg-slate-100"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Editar</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteOwnerProperty(prop.id)}
-                      aria-label={`Eliminar ${prop.rastreaReference}`}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Eliminar</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {/* Mis anuncios dashboard (Publicados / No publicados / Borradores + utilidades) */}
+      <MyAdsDashboardSection
+        isAdmin={isAdmin}
+        properties={myProperties}
+        drafts={adDrafts}
+        onPublishNew={() => {
+          resetForm();
+          setShowForm(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onEditProperty={handleEdit}
+        onChangeStatus={onChangeOwnerPropertyStatus}
+        onDeleteProperty={onDeleteOwnerProperty}
+        onDeleteDraft={(id) => saveDrafts(adDrafts.filter((d) => d.id !== id))}
+        onNavigateView={onNavigateView}
+      />
     </div>
   );
 }

@@ -58,6 +58,7 @@ interface HiddenAgenciesViewProps {
   onToggleRejected: (id: string) => void;
   onOpenContact: (listing: PropertyListing) => void;
   onOpenWhatsApp: (listing: PropertyListing) => void;
+  onOpenTelegram?: (listing: PropertyListing) => void;
   onOpenPhotos?: (listing: PropertyListing) => void;
   onOpenDescription?: (listing: PropertyListing) => void;
   onReportRented?: (listing: PropertyListing) => void;
@@ -95,6 +96,7 @@ export function HiddenAgenciesView({
   onToggleRejected,
   onOpenContact,
   onOpenWhatsApp,
+  onOpenTelegram,
   onOpenPhotos,
   onOpenDescription,
   onReportRented,
@@ -360,6 +362,7 @@ export function HiddenAgenciesView({
                   onToggleRejected={onToggleRejected}
                   onOpenContact={onOpenContact}
                   onOpenWhatsApp={onOpenWhatsApp}
+                  onOpenTelegram={onOpenTelegram}
                   onOpenPhotos={onOpenPhotos}
                   onOpenDescription={onOpenDescription}
                   onReportRented={onReportRented}

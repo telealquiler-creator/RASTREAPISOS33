@@ -88,6 +88,7 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'carrito',
     'pago',
     'guias-recursos',
+    'mi-cuenta',
     'cuenta',
   ]);
   assert.deepEqual(getFullTourOrderForRole('verificador'), [
@@ -98,6 +99,7 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'que-me-dira',
     'verificador',
     'agenda',
+    'mi-cuenta',
     'cuenta',
   ]);
   assert.deepEqual(getFullTourOrderForRole('distribuidor'), [
@@ -107,6 +109,7 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'anuncio',
     'agenda',
     'crm',
+    'mi-cuenta',
     'cuenta',
   ]);
   assert.deepEqual(getFullTourOrderForRole('admin'), [
@@ -120,6 +123,7 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'carrito',
     'pago',
     'guias-recursos',
+    'mi-cuenta',
     'cuenta',
     'verificador',
     'crm',
@@ -149,6 +153,7 @@ test('full client tour includes Referencia, Informe, Pago, Mi cuenta sections, a
     'carrito',
     'pago',
     'guias-recursos',
+    'mi-cuenta',
     'cuenta',
   ]);
 

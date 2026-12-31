@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {
   CAPTACION_TEMPLATES,
   ICEBREAKER_TEMPLATES,
+  buildTelegramAppUrl,
+  buildTelegramDirectUrl,
+  buildTelegramShareUrl,
   buildTopRankedCaptacionPreviews,
   buildTopRankedIcebreakerPreviews,
   getCaptacionTemplatesForOperation,
@@ -162,4 +165,18 @@ test('request-photos template is ranked TOP 3 (9,3/10) and promoted first for no
   assert.equal(noPhotoPreviews[0].id, 'request-photos');
   assert.equal(noPhotoPreviews[0].rankLabel, 'IDEAL SIN FOTO');
   assert.equal(noPhotoPreviews[0].scoreLabel, '9,3/10');
+});
+
+test('Telegram URL helpers normalize Spanish phone numbers and encode share text', () => {
+  assert.equal(buildTelegramDirectUrl('612 34 56 78'), 'https://t.me/+34612345678');
+  assert.equal(buildTelegramDirectUrl('+34 612-345-678'), 'https://t.me/+34612345678');
+  assert.equal(buildTelegramDirectUrl(''), '');
+  assert.equal(
+    buildTelegramAppUrl('612345678'),
+    'tg://resolve?phone=34612345678'
+  );
+  const share = buildTelegramShareUrl('Hola ¿sigue disponible?', 'https://example.com/ad');
+  assert.match(share, /^https:\/\/t\.me\/share\/url\?/);
+  assert.match(share, /Hola/);
+  assert.equal(buildTelegramShareUrl('', 'https://example.com/ad'), '');
 });

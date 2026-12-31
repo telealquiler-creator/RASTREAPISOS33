@@ -21,6 +21,7 @@ const SECTION_TITLES: Record<TourId, string> = {
   pago: 'Ayuda de Pago',
   'guias-recursos': 'Ayuda de Guías y recursos',
   cuenta: 'Ayuda de Mi cuenta',
+  'mi-cuenta': 'Ayuda de Panel Mi cuenta',
   verificador: 'Ayuda de Verificador',
   crm: 'Ayuda de CRM',
 };

@@ -41,6 +41,7 @@ const VALID_ROLES = new Set<UserRole>([
   'verificador',
   'captador',
   'propietario',
+  'inmobiliaria',
   'cliente',
 ]);
 const VALID_PLANS = new Set<UserPlan>(['freemium', 'premium']);

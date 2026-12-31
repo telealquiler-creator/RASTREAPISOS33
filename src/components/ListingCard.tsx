@@ -86,6 +86,7 @@ import { resolveListingPlaceHistory } from '../lib/placeHistory';
 import { resolveListingCoords } from '../lib/listingMap';
 import { PlaceHistoryModal } from './PlaceHistoryView';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { TelegramIcon } from './TelegramIcon';
 import { type CommunityReportSummary } from '../lib/communityReports';
 import { isOwnerDirectListing } from '../lib/unifiedProperties';
 
@@ -109,6 +110,7 @@ interface ListingCardProps {
   onToggleHiddenAgency?: (listing: PropertyListing) => void;
   onOpenContact: (listing: PropertyListing) => void;
   onOpenWhatsApp?: (listing: PropertyListing) => void;
+  onOpenTelegram?: (listing: PropertyListing) => void;
   onOpenPhotos?: (listing: PropertyListing) => void;
   onOpenDescription?: (listing: PropertyListing) => void;
   onReportRented?: (listing: PropertyListing) => void;
@@ -294,6 +296,7 @@ export function ListingCard({
   onToggleHiddenAgency,
   onOpenContact,
   onOpenWhatsApp,
+  onOpenTelegram,
   onOpenPhotos,
   onOpenDescription,
   mode = 'catalog',
@@ -815,6 +818,17 @@ export function ListingCard({
                   >
                     <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>CHATEAR</span>
+                  </button>
+                )}
+                {onOpenTelegram && (
+                  <button
+                    type="button"
+                    data-testid="listing-telegram-btn"
+                    onClick={() => onOpenTelegram(listing)}
+                    className="inline-flex h-7 w-full items-center justify-center gap-1 rounded-md bg-[#229ED9] px-2 text-[10.5px] font-extrabold tracking-wide text-white transition-colors hover:bg-[#1b8cc2]"
+                  >
+                    <TelegramIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>TELEGRAM</span>
                   </button>
                 )}
                 {safeListingUrl && !isPortalHidden ? (
@@ -2648,6 +2662,21 @@ export function ListingCard({
                 </button>
               )}
             </div>
+
+            {onOpenTelegram && (
+              <button
+                type="button"
+                data-testid="listing-telegram-btn"
+                onClick={() => onOpenTelegram(listing)}
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#7dd3fc] bg-[#229ED9] px-3 text-xs font-extrabold tracking-wide text-white transition-colors hover:bg-[#1b8cc2]"
+              >
+                <TelegramIcon className="h-4 w-4 shrink-0" />
+                <span>TELEGRAM</span>
+                <span className="hidden text-[10.5px] font-semibold text-white/90 sm:inline">
+                  · ¿Sin WhatsApp?
+                </span>
+              </button>
+            )}
 
             {creditsEnabled &&
               unlockCredits > 0 &&

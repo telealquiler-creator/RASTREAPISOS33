@@ -163,7 +163,30 @@ import { ListingsMapView } from './components/ListingsMapView';
 import { MapListingModal } from './components/MapListingModal';
 import { ContactModal } from './components/ContactModal';
 import { DescriptionModal } from './components/DescriptionModal';
-import { WhatsAppModal } from './components/WhatsAppModal';
+import { WhatsAppModal, type ChatChannel } from './components/WhatsAppModal';
+import { AccountHubView } from './components/AccountHubView';
+import { ChatsHistoryView } from './components/ChatsHistoryView';
+import { RealEstateProceduresView } from './components/RealEstateProceduresView';
+import { AccountStatsView } from './components/AccountStatsView';
+import { SupportTicketsView } from './components/SupportTicketsView';
+import {
+  appendChatLogEntry,
+  buildChatHistoryEntries,
+  loadChatLog,
+  normalizeChatPhoneDigits,
+} from './lib/chatHistory';
+import {
+  loadUserProcedures,
+  type UserProcedureRecord,
+} from './lib/realEstateProcedures';
+import {
+  loadLocalTickets,
+  mergeSupportTickets,
+  type SupportTicketItem,
+} from './lib/supportTickets';
+import { PROPERTY_GUIDES_CATALOG } from './lib/propertyGuidesCatalog';
+import { APP_FAQ_ITEMS } from './lib/appFaq';
+import { formatPremiumDaysLabel, formatPremiumRemainingLabel } from './lib/billing';
 import { AccountViews } from './components/AccountViews';
 import { HiddenAgenciesView } from './components/HiddenAgenciesView';
 import {
@@ -257,6 +280,7 @@ import {
 } from './lib/rentalGuides';
 import {
   clearSavedTourState,
+  getTourCatalogForRole,
   loadSavedTourState,
   markTourSeen,
   resolveContextualTourId,
@@ -756,6 +780,10 @@ export default function App() {
   );
   const [whatsappListing, setWhatsappListing] =
     useState<PropertyListing | null>(null);
+  const [chatChannel, setChatChannel] = useState<ChatChannel>('whatsapp');
+  const [chatLogVersion, setChatLogVersion] = useState(0);
+  const [userProcedures, setUserProcedures] = useState<UserProcedureRecord[]>([]);
+  const [localTickets, setLocalTickets] = useState<SupportTicketItem[]>([]);
   const [descriptionListing, setDescriptionListing] =
     useState<PropertyListing | null>(null);
   const [pendingCategoryConfirm, setPendingCategoryConfirm] = useState<{
@@ -967,6 +995,9 @@ export default function App() {
   );
   useEffect(() => {
     setFreeWelcomeClaimed(hasClaimedFreeWelcome(tourUserId));
+    setUserProcedures(loadUserProcedures(tourUserId));
+    setLocalTickets(loadLocalTickets(tourUserId));
+    setChatLogVersion((v) => v + 1);
   }, [tourUserId]);
   const canClaimFreeWelcome = canClaimFreeWelcomeContact({
     isFreemiumRestricted,
@@ -4030,6 +4061,29 @@ export default function App() {
       setQmdPreContactRequest({ listing, action: 'whatsapp' });
       return;
     }
+    setChatChannel('whatsapp');
+    setWhatsappListing(listing);
+  };
+
+  const handleOpenTelegram = (listing: PropertyListing) => {
+    if (!ensureSignedIn()) return;
+    if (isListingLocked(listing.id)) {
+      setUpgradeTargetListing(listing);
+      setUpgradeReason('whatsapp');
+      setUpgradeModalOpen(true);
+      return;
+    }
+    if (
+      shouldPromptQueMeDiraBeforeContact({
+        enabled: qmdUserState.enabled,
+        neverShowPreContact: qmdPromoPrefs.neverShowPreContact,
+        hasExistingBet: Boolean(qmdUserState.betsByListingId[listing.id]),
+      })
+    ) {
+      setQmdPreContactRequest({ listing, action: 'whatsapp' });
+      return;
+    }
+    setChatChannel('telegram');
     setWhatsappListing(listing);
   };
 
@@ -4686,8 +4740,21 @@ export default function App() {
     setPromoAutoPrint(false);
   };
 
-  const handleWhatsAppSent = (listingId: string, sentMessage: string) => {
+  const handleWhatsAppSent = (
+    listingId: string,
+    sentMessage: string,
+    channel: ChatChannel = chatChannel
+  ) => {
     const nowIso = new Date().toISOString();
+    const targetListing = unifiedCatalogListings.find((item) => item.id === listingId);
+    appendChatLogEntry(tourUserId, {
+      listingId,
+      phoneDigits: normalizeChatPhoneDigits(targetListing?.phoneFull),
+      channel,
+      message: sentMessage,
+      sentAt: nowIso,
+    });
+    setChatLogVersion((prev) => prev + 1);
     updateAccountData((prev) => ({
       ...prev,
       contacted: prev.contacted.includes(listingId)
@@ -4706,9 +4773,9 @@ export default function App() {
         [listingId]: nowIso,
       },
     }));
+    const channelLabel = channel === 'telegram' ? 'Telegram' : 'WhatsApp';
     showToast({
-      message:
-        'Enviado mensaje por WhatsApp. Anuncio marcado como «Ya he contactado» y resaltado en gris oscuro en tu listado.',
+      message: `Mensaje preparado por ${channelLabel}. Anuncio marcado como «Ya he contactado» y guardado en Mis chats.`,
     });
   };
 
@@ -5928,6 +5995,17 @@ export default function App() {
           totalInvoices: totalInvoicesCount,
           savedFilters: savedFilters.length,
           alerts: userAlerts.filter((a) => a.active).length,
+          chats: buildChatHistoryEntries({
+            listings: unifiedCatalogListings,
+            whatsappMessages: accountData?.whatsappMessages,
+            whatsappSentAt: accountData?.whatsappSentAt,
+            chatLog: loadChatLog(tourUserId),
+          }).length + (chatLogVersion < 0 ? 0 : 0),
+          tramites: userProcedures.filter((p) => p.status !== 'completado').length,
+          tickets: mergeSupportTickets(
+            localTickets,
+            accountData?.supportMessages ?? []
+          ).filter((t) => t.status !== 'resuelto').length,
         }}
         onNavigate={(view) => {
           setCurrentView(view);
@@ -6007,7 +6085,8 @@ export default function App() {
                       accountData.profile.role === 'verificador' ||
                       accountData.profile.role === 'captador' ||
                       accountData.profile.role === 'afiliado' ||
-                      accountData.profile.role === 'propietario'
+                      accountData.profile.role === 'propietario' ||
+                      accountData.profile.role === 'inmobiliaria'
                     ? ''
                     : isFreemiumRestricted
                     ? USER_PLAN_LABELS.freemium
@@ -6064,7 +6143,8 @@ export default function App() {
                           nextRole === 'verificador' ||
                           nextRole === 'captador' ||
                           nextRole === 'afiliado' ||
-                          nextRole === 'propietario'
+                          nextRole === 'propietario' ||
+                          nextRole === 'inmobiliaria'
                         ? `Vista cambiada a ${USER_ROLE_LABELS[nextRole]}.`
                         : `Vista cambiada a ${USER_ROLE_LABELS[nextRole]} · ${USER_PLAN_LABELS[nextPlan]}.`,
                   });
@@ -6358,6 +6438,260 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
+        ) : currentView === 'mi-cuenta' ? (
+          (() => {
+            const roleLabel = accountData
+              ? isClientPreview && accountData.profile.role === 'central'
+                ? USER_ROLE_LABELS.cliente
+                : USER_ROLE_LABELS[accountData.profile.role]
+              : '';
+            const isCentralRole = roleLabel === 'Central';
+            const isVerifierRole = roleLabel === 'Verificador';
+            const isCaptadorRole = roleLabel === 'Captador';
+            const isOwnerRole = roleLabel === 'Propietario';
+            const isPartnerRestrictedRole =
+              roleLabel === 'Distribuidor' ||
+              roleLabel === 'Afiliado' ||
+              roleLabel === 'Verificador' ||
+              roleLabel === 'Captador';
+            const crmLabel = isCentralRole
+              ? 'CRM Admin'
+              : roleLabel === 'Distribuidor'
+              ? 'CRM Distribuidor'
+              : roleLabel === 'Afiliado'
+              ? 'CRM Afiliado'
+              : isVerifierRole
+              ? 'CRM Verificador'
+              : isCaptadorRole
+              ? 'CRM Captador'
+              : isOwnerRole
+              ? 'CRM Propietario'
+              : 'CRM';
+            const hubTourRole = resolveTourRole({
+              isAuthenticated: Boolean(user && accountData),
+              isEffectiveAdmin: effectiveIsAdmin,
+              role: accountData?.profile.role,
+              plan: accountData?.profile.plan,
+              isFreemiumRestricted,
+            });
+            const hubChatsCount =
+              buildChatHistoryEntries({
+                listings: unifiedCatalogListings,
+                whatsappMessages: accountData?.whatsappMessages,
+                whatsappSentAt: accountData?.whatsappSentAt,
+                chatLog: loadChatLog(tourUserId),
+              }).length + (chatLogVersion < 0 ? 0 : 0);
+            const hubPremiumLabel =
+              accountData &&
+              !isFreemiumRestricted &&
+              accountData.profile.plan === 'premium' &&
+              (accountData.profile.role === 'cliente' ||
+                (isClientPreview && accountData.profile.role === 'central'))
+                ? (() => {
+                    const remMs = getPremiumRemainingMs(
+                      accountData.profile.plan,
+                      accountData.invoices
+                    );
+                    if (typeof remMs === 'number') return formatPremiumRemainingLabel(remMs);
+                    const remDays = getPremiumDaysRemaining(
+                      accountData.profile.plan,
+                      accountData.invoices
+                    );
+                    return typeof remDays === 'number' ? formatPremiumDaysLabel(remDays) : null;
+                  })()
+                : null;
+            return (
+              <AccountHubView
+                context={{
+                  isAuthenticated: Boolean(user && accountData),
+                  isAdmin: effectiveIsAdmin,
+                  isCentralRole,
+                  isVerifierRole,
+                  isCaptadorRole,
+                  isOwnerRole,
+                  isRealEstateRole: accountData?.profile.role === 'inmobiliaria',
+                  isPartnerRestrictedRole,
+                  canAccessVerifier,
+                  canAccessCrm,
+                  crmLabel,
+                  legalAiEnabled,
+                  guidesCount: PROPERTY_GUIDES_CATALOG.length,
+                  appFaqCount: APP_FAQ_ITEMS.length,
+                  toursCount: getTourCatalogForRole(hubTourRole).length + 1,
+                  favoritesCount: lists.favorites.length,
+                  visitsCount: upcomingVisitsCount,
+                  counts: {
+                    contacted: lists.contacted.length,
+                    noAnswer: noAnswerIds.length,
+                    discarded: lists.discarded.length,
+                    unavailable: lists.unavailable.length,
+                    rejected: rejectedIds.length,
+                    rented: lists.rented.length,
+                    hiddenAgencies: hiddenAgencyCount,
+                    pendingInvoices: pendingInvoicesCount,
+                    totalInvoices: totalInvoicesCount,
+                    savedFilters: savedFilters.length,
+                    alerts: userAlerts.filter((a) => a.active).length,
+                    chats: hubChatsCount,
+                    tramites: userProcedures.filter((p) => p.status !== 'completado').length,
+                    tickets: mergeSupportTickets(
+                      localTickets,
+                      accountData?.supportMessages ?? []
+                    ).filter((t) => t.status !== 'resuelto').length,
+                  },
+                }}
+                userInfo={
+                  accountData
+                    ? {
+                        displayName: accountData.profile.displayName,
+                        email: accountData.profile.email,
+                        roleLabel,
+                        planLabel:
+                          (accountData.profile.role === 'central' && !isClientPreview) ||
+                          isPartnerRestrictedRole ||
+                          isOwnerRole
+                            ? ''
+                            : isFreemiumRestricted
+                            ? USER_PLAN_LABELS.freemium
+                            : USER_PLAN_LABELS[accountData.profile.plan],
+                        badgeLabel:
+                          accountData.profile.role === 'central' && !isClientPreview
+                            ? 'Central (Admin)'
+                            : undefined,
+                        isPremium: !isFreemiumRestricted && accountData.profile.plan === 'premium',
+                      }
+                    : null
+                }
+                livePremiumLabel={hubPremiumLabel}
+                unlockCredits={unlockCredits}
+                creditsEnabled={creditsEnabled}
+                rasAvailable={rasSummary.availableRas}
+                onNavigate={(view) => {
+                  setCurrentView(view);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenAuth={openAuthModal}
+                onOpenAccountTour={() => openTourFor('mi-cuenta', false)}
+                onOpenAllTours={() => {
+                  setCurrentView('recorridos');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onBackToSearch={() => {
+                  setCurrentView('buscar');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onLogout={() => void handleLogout()}
+              />
+            );
+          })()
+        ) : currentView === 'chats' && user && accountData ? (
+          <ChatsHistoryView
+            key={chatLogVersion}
+            listings={unifiedCatalogListings}
+            userDisplayName={accountData.profile.displayName || user.displayName || ''}
+            userRole={accountData.profile.role}
+            whatsappMessages={accountData.whatsappMessages}
+            whatsappSentAt={accountData.whatsappSentAt}
+            chatLog={loadChatLog(tourUserId)}
+            onViewListing={(target) => setDescriptionListing(target)}
+            onOpenWhatsApp={handleOpenWhatsApp}
+            onOpenTelegram={handleOpenTelegram}
+            onSendMessage={handleWhatsAppSent}
+            onBackToAccount={() => {
+              setCurrentView('mi-cuenta');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToSearch={() => {
+              setCurrentView('buscar');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : currentView === 'tramites' ? (
+          <RealEstateProceduresView
+            userId={tourUserId}
+            records={userProcedures}
+            onChangeRecords={setUserProcedures}
+            legalAiEnabled={legalAiEnabled}
+            onNavigate={(view) => {
+              setCurrentView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToAccount={() => {
+              setCurrentView('mi-cuenta');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToSearch={() => {
+              setCurrentView('buscar');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : currentView === 'estadisticas' && user && accountData ? (
+          <AccountStatsView
+            listings={unifiedCatalogListings}
+            accountData={accountData}
+            userRole={accountData.profile.role}
+            isAdmin={effectiveIsAdmin}
+            noAnswerIds={noAnswerIds}
+            rejectedIds={rejectedIds}
+            hiddenAgenciesCount={hiddenAgencyCount}
+            visitsCount={upcomingVisitsCount}
+            visits={visits}
+            ownerProperties={ownerProperties}
+            draftsCount={(() => {
+              try {
+                const key = `rastreapisos_ad_drafts_v1:${(
+                  user?.email ||
+                  user?.uid ||
+                  'guest'
+                ).toLowerCase()}`;
+                const raw = window.localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.length : 0;
+              } catch {
+                return 0;
+              }
+            })()}
+            verifiedListingsCount={Object.keys(listingVerifications).length}
+            pendingInvoicesCount={pendingInvoicesCount}
+            totalInvoicesCount={totalInvoicesCount}
+            activeProceduresCount={userProcedures.filter((p) => p.status !== 'completado').length}
+            completedProceduresCount={userProcedures.filter((p) => p.status === 'completado').length}
+            openTicketsCount={mergeSupportTickets(
+              localTickets,
+              accountData?.supportMessages ?? []
+            ).filter((t) => t.status !== 'resuelto').length}
+            savedFiltersCount={savedFilters.length}
+            alertsCount={userAlerts.filter((a) => a.active).length}
+            chatLog={loadChatLog(tourUserId)}
+            onNavigate={(view) => {
+              setCurrentView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToAccount={() => {
+              setCurrentView('mi-cuenta');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToSearch={() => {
+              setCurrentView('buscar');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : currentView === 'tickets' ? (
+          <SupportTicketsView
+            userId={tourUserId}
+            userEmail={user?.email ?? accountData?.profile.email ?? null}
+            localTickets={localTickets}
+            onChangeLocalTickets={setLocalTickets}
+            supportMessages={accountData?.supportMessages ?? []}
+            onNavigate={(view) => {
+              setCurrentView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToAccount={() => {
+              setCurrentView('mi-cuenta');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         ) : currentView === 'asesoria-ia' && legalAiEnabled ? (
           <LegalAiView
             onBackToSearch={() => {
@@ -6384,6 +6718,7 @@ export default function App() {
         ) : currentView === 'visitas' ? (
           <VisitsCalendarView
             visits={visits}
+            currentUserEmail={user?.email ?? accountData?.profile.email ?? null}
             isAgendaMode={
               accountData?.profile.role === 'central' ||
               accountData?.profile.role === 'distribuidor' ||
@@ -6424,7 +6759,10 @@ export default function App() {
             verifiedCount={Object.keys(listingVerifications).length}
           />
         ) : currentView === 'mis-propiedades' ? (
-          isOwnerRole || (isAdmin && accountData?.profile.role === 'central') ? (
+          isOwnerRole ||
+          accountData?.profile.role === 'inmobiliaria' ||
+          accountData?.profile.role === 'captador' ||
+          (isAdmin && accountData?.profile.role === 'central') ? (
             <OwnerPropertiesView
               currentUserUid={user?.uid || 'guest-owner'}
               currentUserName={
@@ -6440,6 +6778,10 @@ export default function App() {
               onSavePropertyPhotos={handleAddUploadedListingPhotos}
               onChangeOwnerPropertyStatus={handleChangeOwnerPropertyStatus}
               onDeleteOwnerProperty={handleDeleteOwnerProperty}
+              onNavigateView={(target) => {
+                setCurrentView(target);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onBackToSearch={() => {
                 setCurrentView('buscar');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6448,15 +6790,15 @@ export default function App() {
           ) : (
             <div className="mx-auto max-w-xl rounded-2xl border border-[#dce3ec] bg-white p-6 text-center shadow-xs">
               <h2 className="font-display text-lg font-extrabold text-[#06143d]">
-                CRM Propietario exclusivo del rol Propietario
+                Mis anuncios reservado para Propietario, Inmobiliaria y Captador
               </h2>
               <p className="mt-2 text-sm text-[#4f6278]">
-                La sección para publicar y gestionar pisos solo está disponible para usuarios con rol{' '}
-                <strong>Propietario</strong>.
+                La sección para publicar y gestionar anuncios está disponible para usuarios con rol{' '}
+                <strong>Propietario</strong>, <strong>Inmobiliaria</strong>, <strong>Captador</strong> o <strong>Admin</strong>.
               </p>
               {isAdmin && (
                 <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-                  Como administrador, selecciona <strong>Propietario</strong> en el desplegable{' '}
+                  Como administrador, selecciona <strong>Propietario</strong> o <strong>Inmobiliaria</strong> en el desplegable{' '}
                   <strong>Ver como:</strong> para probar este panel.
                 </p>
               )}
@@ -6513,6 +6855,7 @@ export default function App() {
             onToggleRejected={handleToggleRejected}
             onOpenContact={handleOpenContact}
             onOpenWhatsApp={handleOpenWhatsApp}
+            onOpenTelegram={handleOpenTelegram}
             onOpenPhotos={handleOpenPhotos}
             onOpenDescription={handleOpenDescription}
             onReportRented={handleReportRented}
@@ -7180,6 +7523,7 @@ export default function App() {
                       onToggleRejected={handleToggleRejected}
                       onOpenContact={handleOpenContact}
                       onOpenWhatsApp={handleOpenWhatsApp}
+                      onOpenTelegram={handleOpenTelegram}
                       onOpenPhotos={handleOpenPhotos}
                       onOpenDescription={handleOpenDescription}
                       onReportRented={handleReportRented}
@@ -7375,6 +7719,7 @@ export default function App() {
               onRestoreRejected={handleRestoreRejected}
               onOpenContact={handleOpenContact}
               onOpenWhatsApp={handleOpenWhatsApp}
+              onOpenTelegram={handleOpenTelegram}
               onOpenPhotos={handleOpenPhotos}
               onOpenDescription={handleOpenDescription}
               onReportRented={handleReportRented}
@@ -7451,6 +7796,23 @@ export default function App() {
               onOpenSolvencyCertificate={() => {
                 setCurrentView('certificado');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateView={(target) => {
+                setCurrentView(target);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              privacyCounts={{
+                chats: Object.keys(accountData.whatsappMessages || {}).length,
+                favorites: accountData.favorites.length,
+                savedFilters: savedFilters.length,
+                activeAlerts: userAlerts.filter((a) => a.active).length,
+                visits: Object.keys(visitsByListingId || {}).length,
+                activeProcedures: userProcedures.filter(
+                  (p) => p.status !== 'completado'
+                ).length,
+                tickets:
+                  localTickets.length +
+                  (accountData.supportMessages?.length ?? 0),
               }}
               showBuyButton={
                 !accountData || isAdmin || isFreemiumRestricted
@@ -7623,6 +7985,7 @@ export default function App() {
           onReportRented={handleReportRented}
           onOpenContact={handleOpenContact}
           onOpenWhatsApp={handleOpenWhatsApp}
+          onOpenTelegram={handleOpenTelegram}
           onOpenPhotos={handleOpenPhotos}
           onOpenDescription={handleOpenDescription}
           onScheduleVisit={handleOpenScheduleVisit}
@@ -7658,6 +8021,7 @@ export default function App() {
               onToggleRejected={handleToggleRejected}
               onOpenContact={handleOpenContact}
               onOpenWhatsApp={handleOpenWhatsApp}
+              onOpenTelegram={handleOpenTelegram}
               onOpenPhotos={handleOpenPhotos}
               onOpenDescription={handleOpenDescription}
               onReportRented={handleReportRented}
@@ -7801,6 +8165,7 @@ export default function App() {
           accountData?.profile.displayName || user?.displayName || ''
         }
         userRole={accountData?.profile.role}
+        initialChannel={chatChannel}
         onClose={() => setWhatsappListing(null)}
         onMarkContacted={handleWhatsAppSent}
       />
@@ -7815,6 +8180,7 @@ export default function App() {
         }
         onClose={() => setDescriptionListing(null)}
         onOpenWhatsApp={handleOpenWhatsApp}
+        onOpenTelegram={handleOpenTelegram}
       />
 
       {/* Interactive Contextual Help & Full Walkthrough */}

@@ -28,12 +28,14 @@ import {
 } from '../lib/tourVoice';
 import { splitObservationLines } from '../lib/verifierObservations';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { TelegramIcon } from './TelegramIcon';
 
 interface DescriptionModalProps {
   listing: PropertyListing | null;
   verification?: ListingVerificationRecord | null;
   onClose: () => void;
   onOpenWhatsApp?: (listing: PropertyListing) => void;
+  onOpenTelegram?: (listing: PropertyListing) => void;
 }
 
 export function DescriptionModal({
@@ -41,6 +43,7 @@ export function DescriptionModal({
   verification = null,
   onClose,
   onOpenWhatsApp,
+  onOpenTelegram,
 }: DescriptionModalProps) {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -363,6 +366,19 @@ export function DescriptionModal({
                   >
                     <WhatsAppIcon className="h-3.5 w-3.5" />
                     <span>WhatsApp</span>
+                  </button>
+                )}
+                {onOpenTelegram && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenTelegram(listing);
+                    }}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#229ED9] px-3 text-xs font-bold text-white hover:bg-[#1b8cc2]"
+                  >
+                    <TelegramIcon className="h-3.5 w-3.5" />
+                    <span>Telegram</span>
                   </button>
                 )}
               </div>

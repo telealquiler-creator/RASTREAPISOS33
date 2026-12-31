@@ -23,6 +23,7 @@ export type TourId =
   | 'pago'
   | 'guias-recursos'
   | 'cuenta'
+  | 'mi-cuenta'
   | 'verificador'
   | 'crm';
 
@@ -141,6 +142,7 @@ export const FULL_TOUR_ORDER: readonly TourId[] = [
   'carrito',
   'pago',
   'guias-recursos',
+  'mi-cuenta',
   'cuenta',
 ];
 
@@ -184,6 +186,7 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
         'carrito',
         'pago',
         'guias-recursos',
+        'mi-cuenta',
         'cuenta',
         'verificador',
         'crm',
@@ -197,6 +200,7 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
         'que-me-dira',
         'verificador',
         'agenda',
+        'mi-cuenta',
         'cuenta',
       ];
     case 'distribuidor':
@@ -208,6 +212,7 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
         'anuncio',
         'agenda',
         'crm',
+        'mi-cuenta',
         'cuenta',
       ];
     case 'guest':
@@ -285,6 +290,12 @@ const BASE_TOUR_DEFINITIONS: Record<TourId, TourDefinition> = {
     shortLabel: 'Mi cuenta',
     description: 'Perfil, facturas, listas privadas de seguimiento y contacto.',
   },
+  'mi-cuenta': {
+    id: 'mi-cuenta',
+    label: 'Recorrido Mi cuenta (Panel completo)',
+    shortLabel: 'Panel Mi cuenta',
+    description: 'Menú con iconos y nueva sección Mi cuenta con acceso directo a todas las secciones, listas privadas y guías.',
+  },
   verificador: {
     id: 'verificador',
     label: 'Panel Verificador',
@@ -358,6 +369,12 @@ export function resolveContextualTourId(
       return 'verificador';
     case 'crm':
       return 'crm';
+    case 'mi-cuenta':
+    case 'chats':
+    case 'tramites':
+    case 'estadisticas':
+    case 'tickets':
+      return 'mi-cuenta';
     case 'perfil':
     case 'facturas':
     case 'favoritos':
@@ -414,6 +431,7 @@ const VALID_TOUR_IDS = new Set<string>([
   'carrito',
   'pago',
   'cuenta',
+  'mi-cuenta',
   'verificador',
   'crm',
 ]);
@@ -3220,6 +3238,162 @@ export function getGuidedTourStepsForId(
         ],
         'Mi cuenta'
       );
+    }
+
+    case 'mi-cuenta': {
+      const billingLabel = isPartner ? 'Cobros' : 'Facturas';
+      const steps: GuidedTourStep[] = [
+        {
+          id: 'mi-cuenta-menu-iconos',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: 'Menú Mi cuenta con iconos',
+          summary:
+            'El menú superior ahora muestra un icono de color en cada opción para que identifiques al instante cada sección y puedas abrir el panel completo.',
+          howTo:
+            'Pulsa «Abrir Mi cuenta · Todas las secciones» arriba del menú desplegable para entrar al centro de control.',
+          bullets: [
+            'Cada columna agrupa Mi cuenta, Guías y recursos y Mis listas con sus iconos.',
+            'También puedes entrar desde «Guías y más» aunque no hayas iniciado sesión.',
+          ],
+          targetSelector: opts.isAuthenticated
+            ? '[data-tour="header-account-menu"]'
+            : '[data-testid="header-resources-btn"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'start',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 3800,
+        },
+        {
+          id: 'mi-cuenta-hero',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: 'Nueva sección Mi cuenta',
+          summary:
+            'Aquí tienes reunidas todas las secciones de RastreaPisos en una sola pantalla con tarjetas claras, contadores actualizados y acceso directo.',
+          howTo: 'En la cabecera ves tu correo, tu rol y el total de secciones disponibles.',
+          bullets: [
+            'Incluye un botón rápido para volver al buscador cuando quieras.',
+            'Puedes lanzar este recorrido o abrir el listado completo desde la esquina superior derecha.',
+          ],
+          targetSelector: '[data-tour="account-hub-hero"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'start',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 3800,
+        },
+        {
+          id: 'mi-cuenta-gestion',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: 'Buscar y herramientas',
+          summary:
+            'Entra en un clic a Buscar anuncios, Mis filtros preferidos, Mis alertas, Chats, Mis trámites inmobiliarios, Mis estadísticas, Visitas / Mi agenda y el juego ¿QUÉ ME DIRÁ?.',
+          howTo: 'Cada tarjeta muestra su contador para que sepas cuántas alertas, filtros o visitas tienes activas.',
+          bullets: [
+            'Las funciones privadas te piden iniciar sesión si estás en modo vista previa.',
+            'Todo queda organizado sin tener que buscar en varios menús.',
+          ],
+          targetSelector: '[data-tour="account-hub-gestion"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'center',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 3900,
+        },
+        {
+          id: 'mi-cuenta-bloque-cuenta',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: `Perfil, ${billingLabel}, Tienda y Ayuda`,
+          summary: `Desde este bloque accedes a tu Perfil con copias en Google Drive, tus ${billingLabel}, la Tienda, Contactar, FAQS de aplicacion y los Recorridos guiados.`,
+          howTo: 'Pulsa cualquier tarjeta para abrir directamente esa sección.',
+          bullets: [
+            'Consulta y descarga tus comprobantes cuando lo necesites.',
+            'Contacta con soporte sin salir de la plataforma.',
+          ],
+          targetSelector: '[data-tour="account-hub-cuenta"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'center',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 3900,
+        },
+      ];
+
+      if (!isPartner) {
+        steps.push({
+          id: 'mi-cuenta-listas',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: 'Mis listas privadas con contadores',
+          summary:
+            'Revisa tus pisos y habitaciones agrupados en Favoritos, Contactados, No contesta, Descartados, No disponibles, Me rechaza, Alquilados e Inmobiliarias encubiertas.',
+          howTo: 'Cada tarjeta lleva su propio color e icono para distinguir cada estado de un vistazo.',
+          bullets: [
+            'Desde Alquilados puedes restaurar anuncios ocultos del listado.',
+            'Desde Inmobiliarias encubiertas gestionas tu lista negra de teléfonos.',
+          ],
+          targetSelector: '[data-tour="account-hub-listas"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'center',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 4000,
+        });
+      }
+
+      steps.push(
+        {
+          id: 'mi-cuenta-guias',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: 'Guías y recursos desde un solo sitio',
+          summary:
+            'Accede al Certificado de Solvencia, Historia de…, FAQ´S inmobiliarias, Blogs inmobiliarios y Guías Premium directamente desde Mi cuenta.',
+          howTo: 'Ideal para preparar tus visitas, revisar contratos o comprobar documentación.',
+          bullets: [
+            'Las guías públicas y blogs están disponibles incluso antes de registrarte.',
+            'También aparece Asesoría jurídica (IA) cuando está activada.',
+          ],
+          targetSelector: '[data-tour="account-hub-guias"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'center',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 3800,
+        },
+        {
+          id: 'mi-cuenta-ayuda',
+          tourId: 'mi-cuenta',
+          badge: '',
+          title: 'Repite este recorrido cuando quieras',
+          summary:
+            'Pulsa «Ver recorrido Mi cuenta» para repetir esta guía interactiva o «Listado de recorridos» para consultar todas las ayudas paso a paso.',
+          howTo: 'Este recorrido también aparece dentro del listado general de Recorridos y guías de ayuda.',
+          bullets: [
+            'Puedes usarlo con voz, pausa o avance rápido.',
+            '¡Ya controlas por completo la nueva sección Mi cuenta!',
+          ],
+          targetSelector: '[data-tour="account-hub-help"]',
+          ensureView: 'mi-cuenta',
+          openMobileFilters: false,
+          ensureCartOpen: false,
+          scrollAlign: 'start',
+          preferPlacement: 'bottom-bar',
+          autoPlayMs: 3600,
+        }
+      );
+
+      return renumberBadges(steps, 'Recorrido Mi cuenta');
     }
 
     case 'verificador':

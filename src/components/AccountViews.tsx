@@ -55,6 +55,9 @@ import { PromoPressurePanel } from './PromoPressurePanel';
 import { BillingCheckoutDetails, InvoiceModal } from './InvoiceModal';
 import { AccessPassProductId } from '../lib/store';
 import { SectionHelpButton } from './SectionHelpButton';
+import { ProfilePrivacyCounts, ProfileTabsShell } from './ProfileTabsPanel';
+import { canAccessRealEstateConfigTab } from '../lib/profilePreferences';
+import { BillingPortalShell } from './BillingPortalShell';
 
 interface AccountViewsProps {
   view: Exclude<AppView, 'buscar'>;
@@ -84,6 +87,7 @@ interface AccountViewsProps {
   onRestoreRejected?: (id: string) => void;
   onOpenContact: (listing: PropertyListing) => void;
   onOpenWhatsApp: (listing: PropertyListing) => void;
+  onOpenTelegram?: (listing: PropertyListing) => void;
   onOpenPhotos?: (listing: PropertyListing) => void;
   onOpenDescription?: (listing: PropertyListing) => void;
   onReportRented: (listing: PropertyListing) => void;
@@ -143,6 +147,8 @@ interface AccountViewsProps {
   onUpdateQueMeDiraGameOptions?: (options: QueMeDiraGameOptions) => void;
   onToggleQueMeDiraEnabled?: (enabled: boolean) => void;
   onOpenQueMeDiraView?: () => void;
+  onNavigateView?: (view: AppView) => void;
+  privacyCounts?: ProfilePrivacyCounts;
 }
 
 const LIST_VIEW_META: Partial<
@@ -224,6 +230,7 @@ export function AccountViews({
   onRestoreRejected,
   onOpenContact,
   onOpenWhatsApp,
+  onOpenTelegram,
   onOpenPhotos,
   onOpenDescription,
   onReportRented,
@@ -267,6 +274,8 @@ export function AccountViews({
   onUpdateQueMeDiraGameOptions,
   onToggleQueMeDiraEnabled,
   onOpenQueMeDiraView,
+  onNavigateView,
+  privacyCounts,
 }: AccountViewsProps) {
   const isPartnerRoleGlobal =
     accountData.profile.role === 'distribuidor' ||
@@ -305,6 +314,30 @@ export function AccountViews({
     e.preventDefault();
     onUpdateProfile(profileDraft);
     onNotify('Datos de tu perfil actualizados.');
+  };
+
+  const handleTriggerPasswordReset = () => {
+    const targetEmail = (
+      accountData.profile.email ||
+      profileDraft.email ||
+      ''
+    ).trim();
+    setResetFeedback(null);
+    setIsSendingReset(true);
+    void requestPasswordReset(targetEmail)
+      .then(() => {
+        const msg = `Te hemos enviado un correo a ${targetEmail} con el enlace para modificar o restaurar tu clave.`;
+        setResetFeedback({ type: 'success', text: msg });
+        onNotify(msg);
+      })
+      .catch((err) => {
+        const msg = translateAuthError(err);
+        setResetFeedback({ type: 'error', text: msg });
+        onNotify(msg);
+      })
+      .finally(() => {
+        setIsSendingReset(false);
+      });
   };
 
   const CONTACT_REASON_OPTIONS: ReadonlyArray<{
@@ -517,6 +550,7 @@ export function AccountViews({
                 onToggleRejected={onToggleRejected}
                 onOpenContact={onOpenContact}
                 onOpenWhatsApp={onOpenWhatsApp}
+                onOpenTelegram={onOpenTelegram}
                 onOpenPhotos={onOpenPhotos}
                 onOpenDescription={onOpenDescription}
                 onReportRented={onReportRented}
@@ -569,38 +603,9 @@ export function AccountViews({
     );
   }
 
-  // Perfil + Google Drive backup panel
+  // Perfil con 3 pestañas + paneles existentes preservados
   if (view === 'perfil') {
-    return (
-      <div className="space-y-6">
-        <div>
-          {!isPartnerRoleGlobal && (
-            <button
-              type="button"
-              onClick={onBackToSearch}
-              className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#5c6f84] hover:text-[#0f2342]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Volver al listado
-            </button>
-          )}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-display text-2xl font-extrabold text-[#0f2342]">
-              Perfil de usuario
-            </h1>
-            {onOpenHelp && (
-              <SectionHelpButton
-                tourId="cuenta"
-                onClick={onOpenHelp}
-                label="Ver recorrido de ayuda para Perfil"
-                compact
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Identity & 5-level hierarchy summary card */}
-        {(() => {
+    const statusSummaryCard = (() => {
           const isClientPreviewMode = Boolean(
             canEditRoleAndPlan &&
               !isAdmin &&
@@ -758,28 +763,10 @@ export function AccountViews({
               )}
             </section>
           );
-        })()}
+        })();
 
-        <SolvencyProfilePanel
-          onOpenCertificateView={onOpenSolvencyCertificate}
-          onNotify={onNotify}
-        />
-
-        {!requiresUpgrade && (
-          <ProfilePremiumGuidesPanel onOpenGuide={onOpenRentalGuide} />
-        )}
-
-        {onUpdateQueMeDiraGameOptions && (
-          <QueMeDiraOptionsPanel
-            options={queMeDiraGameOptions}
-            onChange={onUpdateQueMeDiraGameOptions}
-            gameEnabled={queMeDiraEnabled}
-            onToggleGameEnabled={onToggleQueMeDiraEnabled}
-            onOpenFullGame={onOpenQueMeDiraView}
-            compact
-          />
-        )}
-
+    const adminPanels = (
+      <>
         {isAdmin && (
           <SyncSourcePanel
             syncConfig={syncConfig}
@@ -812,7 +799,34 @@ export function AccountViews({
             onNotify={onNotify}
           />
         )}
+      </>
+    );
 
+    const inmobiliariaExtras = (
+      <>
+        <SolvencyProfilePanel
+          onOpenCertificateView={onOpenSolvencyCertificate}
+          onNotify={onNotify}
+        />
+
+        {!requiresUpgrade && (
+          <ProfilePremiumGuidesPanel onOpenGuide={onOpenRentalGuide} />
+        )}
+
+        {onUpdateQueMeDiraGameOptions && (
+          <QueMeDiraOptionsPanel
+            options={queMeDiraGameOptions}
+            onChange={onUpdateQueMeDiraGameOptions}
+            gameEnabled={queMeDiraEnabled}
+            onToggleGameEnabled={onToggleQueMeDiraEnabled}
+            onOpenFullGame={onOpenQueMeDiraView}
+            compact
+          />
+        )}
+      </>
+    );
+
+    const billingForm = (
         <form
           onSubmit={handleSaveProfile}
           className="rounded-xl border border-[#dce3ec] bg-white p-5 sm:p-6"
@@ -956,28 +970,7 @@ export function AccountViews({
                 <button
                   type="button"
                   disabled={isSendingReset}
-                  onClick={() => {
-                    const targetEmail = (
-                      accountData.profile.email ||
-                      profileDraft.email ||
-                      ''
-                    ).trim();
-                    setResetFeedback(null);
-                    setIsSendingReset(true);
-                    void requestPasswordReset(targetEmail)
-                      .then(() => {
-                        const msg = `Te hemos enviado un correo a ${targetEmail} con el enlace para modificar o restaurar tu clave.`;
-                        setResetFeedback({ type: 'success', text: msg });
-                        onNotify(msg);
-                      })
-                      .catch((err) => {
-                        const msg = translateAuthError(err);
-                        setResetFeedback({ type: 'error', text: msg });
-                      })
-                      .finally(() => {
-                        setIsSendingReset(false);
-                      });
-                  }}
+                  onClick={handleTriggerPasswordReset}
                   className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#0f2342] bg-white px-4 text-xs font-bold text-[#0f2342] transition-colors hover:bg-[#0f2342] hover:text-white disabled:opacity-60"
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1028,11 +1021,73 @@ export function AccountViews({
             </button>
           </div>
         </form>
-      </div>
+    );
+
+    const canViewRealEstateTab = canAccessRealEstateConfigTab(
+      accountData.profile.role,
+      isAdmin
+    );
+
+    return (
+      <ProfileTabsShell
+        email={accountData.profile.email}
+        displayName={profileDraft.displayName || accountData.profile.displayName}
+        onSyncDisplayName={(fullName) => {
+          const updated = { ...profileDraft, displayName: fullName };
+          setProfileDraft(updated);
+          onUpdateProfile(updated);
+        }}
+        onBackToSearch={!isPartnerRoleGlobal ? onBackToSearch : undefined}
+        onNavigateView={onNavigateView}
+        onOpenHelp={onOpenHelp}
+        isSendingReset={isSendingReset}
+        onRequestPasswordReset={handleTriggerPasswordReset}
+        onNotify={onNotify}
+        canViewRealEstateTab={canViewRealEstateTab}
+        privacyCounts={{
+          favorites: accountData.favorites.length,
+          visits: Object.keys(visitsByListingId || {}).length,
+          chats:
+            privacyCounts?.chats ??
+            Object.keys(accountData.whatsappMessages || {}).length,
+          savedFilters:
+            privacyCounts?.savedFilters ??
+            (accountData.savedFilters?.length ?? 0),
+          activeAlerts: privacyCounts?.activeAlerts ?? 0,
+          activeProcedures: privacyCounts?.activeProcedures ?? 0,
+          tickets:
+            privacyCounts?.tickets ??
+            (accountData.supportMessages?.length ?? 0),
+        }}
+        hasOwnListingsAccess={
+          isAdmin ||
+          accountData.profile.role === 'captador' ||
+          accountData.profile.role === 'verificador' ||
+          accountData.profile.role === 'inmobiliaria'
+        }
+        opcionesExtras={
+          <>
+            {statusSummaryCard}
+            {inmobiliariaExtras}
+            {billingForm}
+            {adminPanels}
+          </>
+        }
+        exportPayload={{
+          profile: accountData.profile,
+          counts: {
+            favorites: accountData.favorites.length,
+            contacted: accountData.contacted.length,
+            discarded: accountData.discarded.length,
+            unavailable: accountData.unavailable.length,
+            rented: accountData.rented.length,
+          },
+        }}
+      />
     );
   }
 
-  // Facturas / Cobros
+  // Facturación (antes Facturas) / Cobros con Resumen, Monedero e Historial
   if (view === 'facturas') {
     const isPartnerRole =
       accountData.profile.role === 'distribuidor' ||
@@ -1048,118 +1103,35 @@ export function AccountViews({
     const pendingTotal = pendingInvoices.reduce((s, i) => s + i.amount, 0);
     const paidTotal = paidInvoices.reduce((s, i) => s + i.amount, 0);
 
-    return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            {!isPartnerRole && (
-              <button
-                type="button"
-                onClick={onBackToSearch}
-                className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#5c6f84] hover:text-[#0f2342]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Volver al listado
-              </button>
-            )}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold text-[#0f2342]">
-                <span>{isPartnerRole ? 'Cobros' : 'Facturas'}</span>
-                <span className="rounded bg-[#eef2f6] px-2 py-0.5 font-mono text-sm font-bold text-[#475569] tabular-nums">
-                  {accountData.invoices.length}
-                </span>
-              </h1>
-              {onOpenHelp && (
-                <SectionHelpButton
-                  tourId="cuenta"
-                  onClick={onOpenHelp}
-                  label={`Ver recorrido de ayuda para ${isPartnerRole ? 'Cobros' : 'Facturas'}`}
-                  compact
-                />
-              )}
-              {(() => {
-                const isClientPreviewMode = Boolean(
-                  canEditRoleAndPlan &&
-                    !isAdmin &&
-                    (accountData.profile.role === 'central' ||
-                      accountData.profile.role === 'cliente')
-                );
-                const isClienteRole =
-                  accountData.profile.role === 'cliente' || isClientPreviewMode;
-                const daysLeft =
-                  requiresUpgrade ||
-                  accountData.profile.plan !== 'premium' ||
-                  !isClienteRole
-                    ? null
-                    : getPremiumDaysRemaining(
-                        accountData.profile.plan,
-                        accountData.invoices
-                      );
-                if (daysLeft === null) return null;
-                return (
-                  <span className="text-xs font-extrabold tracking-tight text-[#e87a1a] uppercase tabular-nums sm:text-[13px]">
-                    {formatPremiumDaysLabel(daysLeft)}
-                  </span>
-                );
-              })()}
-            </div>
-            <p className="mt-1 text-sm text-[#5c6f84]">
-              Consulta, imprime y descarga{' '}
-              {isPartnerRole ? 'los cobros' : 'las facturas'} de tu cuenta (
-              {accountData.ownerEmail}).
-            </p>
-          </div>
-        </div>
+    const premiumDaysBadge = (() => {
+      const isClientPreviewMode = Boolean(
+        canEditRoleAndPlan &&
+          !isAdmin &&
+          (accountData.profile.role === 'central' ||
+            accountData.profile.role === 'cliente')
+      );
+      const isClienteRole =
+        accountData.profile.role === 'cliente' || isClientPreviewMode;
+      const daysLeft =
+        requiresUpgrade ||
+        accountData.profile.plan !== 'premium' ||
+        !isClienteRole
+          ? null
+          : getPremiumDaysRemaining(
+              accountData.profile.plan,
+              accountData.invoices
+            );
+      if (daysLeft === null) return null;
+      return (
+        <span className="text-xs font-extrabold tracking-tight text-[#e87a1a] uppercase tabular-nums sm:text-[13px]">
+          {formatPremiumDaysLabel(daysLeft)}
+        </span>
+      );
+    })();
 
-        {/* Summary strip */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-[#dce3ec] bg-white p-4">
-            <p className="text-xs font-bold tracking-wide text-[#64748b] uppercase">
-              {isPartnerRole ? 'Pendiente de cobro' : 'Pendiente de abonar'}
-            </p>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="font-display text-2xl font-extrabold text-[#b45309] tabular-nums">
-                {pendingTotal.toFixed(2)} €
-              </span>
-              <span className="text-xs font-semibold text-[#5c6f84] tabular-nums">
-                {pendingInvoices.length}{' '}
-                {isPartnerRole
-                  ? pendingInvoices.length === 1
-                    ? 'cobro'
-                    : 'cobros'
-                  : pendingInvoices.length === 1
-                  ? 'factura'
-                  : 'facturas'}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#dce3ec] bg-white p-4">
-            <p className="text-xs font-bold tracking-wide text-[#64748b] uppercase">
-              {isPartnerRole ? 'Total cobrado' : 'Total abonado'}
-            </p>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="font-display text-2xl font-extrabold text-[#0b7a4b] tabular-nums">
-                {paidTotal.toFixed(2)} €
-              </span>
-              <span className="text-xs font-semibold text-[#5c6f84] tabular-nums">
-                {paidInvoices.length}{' '}
-                {isPartnerRole
-                  ? paidInvoices.length === 1
-                    ? 'cobrado'
-                    : 'cobrados'
-                  : paidInvoices.length === 1
-                  ? 'abonada'
-                  : 'abonadas'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Highlighted pending invoices block */}
-        {pendingInvoices.length > 0 && (
-          <section className="space-y-3">
-            {pendingInvoices.map((inv) => {
+    const pendingCardsSection = (
+      <section className="space-y-3">
+        {pendingInvoices.map((inv) => {
               const isDeferredPending = isPendingDeferredInvoice(inv);
               return (
                 <div
@@ -1248,11 +1220,11 @@ export function AccountViews({
                   </div>
                 </div>
               );
-            })}
-          </section>
-        )}
+        })}
+      </section>
+    );
 
-        {/* Full invoice history list with filter tabs and Ver / Imprimir / Descargar / Pagar actions */}
+    const historySection = (
         <section className="rounded-xl border border-[#dce3ec] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1511,6 +1483,27 @@ export function AccountViews({
             );
           })()}
         </section>
+    );
+
+    return (
+      <>
+        <BillingPortalShell
+          profile={accountData.profile}
+          ownerEmail={accountData.ownerEmail}
+          isPartnerRole={isPartnerRole}
+          totalInvoicesCount={accountData.invoices.length}
+          pendingCount={pendingInvoices.length}
+          paidCount={paidInvoices.length}
+          pendingTotal={pendingTotal}
+          paidTotal={paidTotal}
+          premiumDaysBadge={premiumDaysBadge}
+          onBackToSearch={onBackToSearch}
+          onNavigateView={onNavigateView}
+          onOpenHelp={onOpenHelp}
+          onNotify={onNotify}
+          pendingCardsSection={pendingCardsSection}
+          historySection={historySection}
+        />
 
         <InvoiceModal
           invoice={activeInvoice}
@@ -1532,7 +1525,7 @@ export function AccountViews({
             setInvoiceModalMode('view');
           }}
         />
-      </div>
+      </>
     );
   }
 

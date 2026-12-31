@@ -262,6 +262,39 @@ export function buildWhatsAppDigits(rawPhone?: string | null): string {
   return digits;
 }
 
+/**
+ * Builds a direct Telegram chat URL (`https://t.me/+<digits>`) for an owner's phone number.
+ * Returns empty string if no valid phone digits exist.
+ */
+export function buildTelegramDirectUrl(rawPhone?: string | null): string {
+  const digits = buildWhatsAppDigits(rawPhone);
+  if (!digits) return '';
+  return `https://t.me/+${digits}`;
+}
+
+/**
+ * Builds a native Telegram app deep link (`tg://resolve?phone=<digits>`).
+ */
+export function buildTelegramAppUrl(rawPhone?: string | null): string {
+  const digits = buildWhatsAppDigits(rawPhone);
+  if (!digits) return '';
+  return `tg://resolve?phone=${digits}`;
+}
+
+/**
+ * Builds a Telegram share URL that prefills the message text so users can pick a contact.
+ */
+export function buildTelegramShareUrl(
+  message: string,
+  shareUrl = 'https://t.me/'
+): string {
+  const trimmed = message.trim();
+  if (!trimmed) return '';
+  const encodedText = encodeURIComponent(trimmed);
+  const encodedUrl = encodeURIComponent(shareUrl);
+  return `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+}
+
 export interface RankedMessagePreview {
   id: string;
   rankLabel: string;

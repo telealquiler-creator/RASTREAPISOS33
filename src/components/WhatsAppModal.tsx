@@ -3,9 +3,13 @@ import { Check, Copy, MapPin, X } from 'lucide-react';
 import { PropertyListing, UserRole } from '../types';
 import { getOwnerDisplayName } from '../lib/listingFilters';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { TelegramIcon } from './TelegramIcon';
 import {
   ICEBREAKER_TEMPLATES,
   IcebreakerTemplate,
+  buildTelegramAppUrl,
+  buildTelegramDirectUrl,
+  buildTelegramShareUrl,
   buildWhatsAppDigits,
   extractFirstName,
   extractOwnerFirstName,
@@ -21,18 +25,22 @@ export { buildWhatsAppDigits, extractFirstName, extractOwnerFirstName };
 
 const QUICK_STAY_PRESETS = ['1 a 3', '1 a 6', '3 a 6', '6 a 12'];
 
+export type ChatChannel = 'whatsapp' | 'telegram';
+
 interface WhatsAppModalProps {
   listing: PropertyListing | null;
   userDisplayName: string;
   userRole?: UserRole;
+  initialChannel?: ChatChannel;
   onClose: () => void;
-  onMarkContacted?: (listingId: string, sentMessage: string) => void;
+  onMarkContacted?: (listingId: string, sentMessage: string, channel: ChatChannel) => void;
 }
 
 export function WhatsAppModal({
   listing,
   userDisplayName,
   userRole,
+  initialChannel = 'whatsapp',
   onClose,
   onMarkContacted,
 }: WhatsAppModalProps) {
@@ -44,6 +52,7 @@ export function WhatsAppModal({
     userRole === 'captador' ? 'captacion' : 'busqueda';
 
   const defaultFirstName = extractFirstName(userDisplayName);
+  const [channel, setChannel] = useState<ChatChannel>(initialChannel);
   const [templateMode, setTemplateMode] = useState<'busqueda' | 'captacion'>(
     defaultMode
   );
@@ -154,6 +163,7 @@ export function WhatsAppModal({
       nextMode === 'busqueda' && listing.noPhoto
         ? 'request-photos'
         : nextList[0].id;
+    setChannel(initialChannel);
     setTemplateMode(nextMode);
     setFirstName(initialName);
     setStayMonths(initialMonths);
@@ -177,7 +187,7 @@ export function WhatsAppModal({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listing, userDisplayName, userRole]);
+  }, [listing, userDisplayName, userRole, initialChannel]);
 
   useEffect(() => {
     return () => {
@@ -202,6 +212,13 @@ export function WhatsAppModal({
   const whatsappAppUrl = canSend
     ? `whatsapp://send?phone=${waDigits}&text=${encodedMessage}`
     : '';
+  const telegramUrl = buildTelegramDirectUrl(listing.phoneFull);
+  const telegramAppUrl = buildTelegramAppUrl(listing.phoneFull);
+  const telegramShareUrl = buildTelegramShareUrl(
+    trimmedMessage,
+    listing.listingUrl || 'https://t.me/'
+  );
+  const isTelegram = channel === 'telegram';
   const isCustomMode = selectedTemplateId === 'custom-free';
   const selectedTemplate =
     activeTemplates.find((t) => t.id === selectedTemplateId) ||
@@ -211,7 +228,7 @@ export function WhatsAppModal({
     selectedTemplateId === 'temp-room-buyer-full';
 
   const handleSentAndClose = () => {
-    onMarkContacted?.(listing.id, trimmedMessage);
+    onMarkContacted?.(listing.id, trimmedMessage, channel);
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
     }
@@ -307,22 +324,34 @@ export function WhatsAppModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
-              <WhatsAppIcon className="h-5 w-5" />
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-colors ${
+                isTelegram ? 'bg-[#229ED9]' : 'bg-[#25D366]'
+              }`}
+            >
+              {isTelegram ? (
+                <TelegramIcon className="h-5 w-5" />
+              ) : (
+                <WhatsAppIcon className="h-5 w-5" />
+              )}
             </span>
             <div>
               <h3
                 id="whatsapp-modal-title"
                 className="font-display text-lg font-extrabold text-[#0f2342]"
               >
-                Chatear por WhatsApp
+                {isTelegram ? 'Chatear por Telegram' : 'Chatear por WhatsApp'}
               </h3>
               <p className="mt-0.5 text-xs text-[#5c6f84]">
                 Propietario:{' '}
                 <strong className="text-[#0f2342]">{ownerName}</strong>
               </p>
               <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[#5c6f84]">
-                <MapPin className="h-3.5 w-3.5 text-[#25D366]" />
+                <MapPin
+                  className={`h-3.5 w-3.5 ${
+                    isTelegram ? 'text-[#229ED9]' : 'text-[#25D366]'
+                  }`}
+                />
                 {listing.neighborhood} —{' '}
                 {listing.price.toLocaleString('es-ES')} €
                 {listing.operation === 'Venta' ? ' · Venta' : '/mes'}
@@ -338,6 +367,51 @@ export function WhatsAppModal({
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        <div
+          role="tablist"
+          aria-label="Canal de mensajería"
+          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-[#dce3ec] bg-[#f8fafc] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="chat-channel-whatsapp"
+            aria-selected={!isTelegram}
+            onClick={() => setChannel('whatsapp')}
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-colors ${
+              !isTelegram
+                ? 'bg-[#25D366] text-white shadow-xs'
+                : 'text-[#475569] hover:bg-white hover:text-[#0f2342]'
+            }`}
+          >
+            <WhatsAppIcon className="h-4 w-4 shrink-0" />
+            <span>WhatsApp</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="chat-channel-telegram"
+            aria-selected={isTelegram}
+            onClick={() => setChannel('telegram')}
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-colors ${
+              isTelegram
+                ? 'bg-[#229ED9] text-white shadow-xs'
+                : 'text-[#475569] hover:bg-white hover:text-[#0f2342]'
+            }`}
+          >
+            <TelegramIcon className="h-4 w-4 shrink-0" />
+            <span>Telegram</span>
+          </button>
+        </div>
+
+        {isTelegram && (
+          <div className="mt-3 rounded-lg border border-[#bae6fd] bg-[#f0f9ff] px-3 py-2 text-xs text-[#0c4a6e]">
+            Si el propietario no usa WhatsApp, puedes abrir su chat en Telegram por teléfono.{' '}
+            <strong>Al pulsar «Copiar y abrir Telegram» copiamos tu mensaje automáticamente</strong>{' '}
+            para que solo tengas que pegarlo.
+          </div>
+        )}
 
         <div className="mt-5 grid gap-5 md:grid-cols-[1fr_260px]">
           <div className="min-w-0">
@@ -650,7 +724,33 @@ export function WhatsAppModal({
             )}
           </button>
 
-          {whatsappUrl ? (
+          {isTelegram ? (
+            telegramUrl && trimmedMessage ? (
+              <a
+                href={telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="telegram-open-direct-link"
+                onClick={() => {
+                  void handleCopy();
+                  handleSentAndClose();
+                }}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#1b8cc2]"
+              >
+                <TelegramIcon className="h-4 w-4 shrink-0" />
+                <span>Copiar y abrir Telegram</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-[#229ED9]/50 px-5 text-sm font-bold text-white"
+              >
+                <TelegramIcon className="h-4 w-4 shrink-0" />
+                <span>Copiar y abrir Telegram</span>
+              </button>
+            )
+          ) : whatsappUrl ? (
             <a
               href={whatsappUrl}
               target="_blank"
@@ -673,7 +773,36 @@ export function WhatsAppModal({
           )}
         </div>
 
-        {isMobile && whatsappAppUrl && (
+        {isTelegram && telegramShareUrl && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-center">
+            <a
+              href={telegramShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="telegram-share-link"
+              onClick={handleSentAndClose}
+              className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#0284c7] underline underline-offset-2 hover:text-[#0369a1]"
+            >
+              <TelegramIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>Elegir contacto en Telegram con texto listo</span>
+            </a>
+            {isMobile && telegramAppUrl && (
+              <a
+                href={telegramAppUrl}
+                onClick={() => {
+                  void handleCopy();
+                  handleSentAndClose();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#0c4a6e] underline underline-offset-2 hover:text-[#06143d]"
+              >
+                <TelegramIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Abrir app de Telegram</span>
+              </a>
+            )}
+          </div>
+        )}
+
+        {!isTelegram && isMobile && whatsappAppUrl && (
           <div className="mt-3 text-center">
             <a
               href={whatsappAppUrl}

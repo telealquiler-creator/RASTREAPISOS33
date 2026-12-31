@@ -92,6 +92,7 @@ const TOUR_ICON_META: Record<
   pago: { Icon: CreditCard, iconBgClass: 'bg-[#334155] text-white' },
   'guias-recursos': { Icon: BookOpen, iconBgClass: 'bg-[#059669] text-white' },
   cuenta: { Icon: UserCircle, iconBgClass: 'bg-[#0073b7] text-white' },
+  'mi-cuenta': { Icon: LayoutGrid, iconBgClass: 'bg-[#06143d] text-white' },
   verificador: { Icon: ShieldCheck, iconBgClass: 'bg-[#0b7a4b] text-white' },
   crm: { Icon: Users, iconBgClass: 'bg-[#7c3aed] text-white' },
 };

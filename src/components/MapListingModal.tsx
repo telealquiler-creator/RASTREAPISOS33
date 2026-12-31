@@ -38,6 +38,7 @@ import {
 import { generateListingTitle } from '../lib/listingTitles';
 import { getFallbackSketch } from '../lib/listingSketches';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { TelegramIcon } from './TelegramIcon';
 
 interface MapListingModalProps {
   listing: PropertyListing;
@@ -69,6 +70,7 @@ interface MapListingModalProps {
   onReportRented: (listing: PropertyListing) => void;
   onOpenContact: (listing: PropertyListing) => void;
   onOpenWhatsApp: (listing: PropertyListing) => void;
+  onOpenTelegram?: (listing: PropertyListing) => void;
   onOpenPhotos: (listing: PropertyListing) => void;
   onOpenDescription: (listing: PropertyListing) => void;
   onScheduleVisit: (listing: PropertyListing) => void;
@@ -111,6 +113,7 @@ export function MapListingModal({
   onReportRented,
   onOpenContact,
   onOpenWhatsApp,
+  onOpenTelegram,
   onOpenPhotos,
   onOpenDescription,
   onScheduleVisit,
@@ -551,6 +554,17 @@ export function MapListingModal({
               <WhatsAppIcon className="h-4 w-4" />
               <span>CHATEAR</span>
             </button>
+            {onOpenTelegram && (
+              <button
+                type="button"
+                data-testid="map-listing-telegram-btn"
+                onClick={() => onOpenTelegram(listing)}
+                className="col-span-2 inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#229ED9] px-3 text-xs font-extrabold tracking-wide text-white shadow-sm transition-colors hover:bg-[#1b8cc2]"
+              >
+                <TelegramIcon className="h-3.5 w-3.5" />
+                <span>TELEGRAM · ¿Sin WhatsApp?</span>
+              </button>
+            )}
           </div>
 
           {/* Row 5: Compact Status Toggles (3x2 on mobile, 6-col on desktop) */}

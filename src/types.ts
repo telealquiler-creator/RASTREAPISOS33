@@ -39,7 +39,12 @@ export type AppView =
   | 'inmobiliarias-encubiertas'
   | 'filtros-preferidos'
   | 'mis-alertas'
-  | 'que-me-dira';
+  | 'que-me-dira'
+  | 'mi-cuenta'
+  | 'chats'
+  | 'tramites'
+  | 'estadisticas'
+  | 'tickets';
 
 export interface PropertyListing {
   id: string;
@@ -151,6 +156,7 @@ export type UserRole =
   | 'verificador'
   | 'captador'
   | 'propietario'
+  | 'inmobiliaria'
   | 'cliente';
 
 export type UserPlan = 'freemium' | 'premium';
@@ -191,6 +197,11 @@ export const USER_ROLE_HIERARCHY: ReadonlyArray<{
     description: 'Da de alta y gestiona sus propias propiedades',
   },
   {
+    role: 'inmobiliaria',
+    label: 'Inmobiliaria',
+    description: 'Agencia o profesional con acceso a Configuración inmobiliaria y ficha pública',
+  },
+  {
     role: 'cliente',
     label: 'Cliente',
     description: 'Usuario final que busca habitaciones (Freemium o Premium)',
@@ -204,6 +215,7 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   verificador: 'Verificador',
   captador: 'Captador',
   propietario: 'Propietario',
+  inmobiliaria: 'Inmobiliaria',
   cliente: 'Cliente',
 };
 

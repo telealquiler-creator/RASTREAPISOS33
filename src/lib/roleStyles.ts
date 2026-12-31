@@ -35,6 +35,11 @@ const ROLE_STYLES = {
     dotClass: 'bg-[#d97706]',
     textClass: 'text-[#92400e]',
   },
+  inmobiliaria: {
+    badgeClass: 'border-[#bae6fd] bg-[#f0f9ff] text-[#0369a1]',
+    dotClass: 'bg-[#0284c7]',
+    textClass: 'text-[#0369a1]',
+  },
   clientePremium: {
     badgeClass: 'border-[#fbcfe8] bg-[#fdf2f8] text-[#be185d]',
     dotClass: 'bg-[#db2777]',
@@ -66,6 +71,8 @@ export function getRoleStyleTokens(
       return ROLE_STYLES.captador;
     case 'propietario':
       return ROLE_STYLES.propietario;
+    case 'inmobiliaria':
+      return ROLE_STYLES.inmobiliaria;
     default:
       return isPremium ? ROLE_STYLES.clientePremium : ROLE_STYLES.clienteFreemium;
   }

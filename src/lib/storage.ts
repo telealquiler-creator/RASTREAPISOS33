@@ -29,6 +29,7 @@ function isValidRole(value: unknown): value is UserRole {
     value === 'verificador' ||
     value === 'captador' ||
     value === 'propietario' ||
+    value === 'inmobiliaria' ||
     value === 'cliente'
   );
 }

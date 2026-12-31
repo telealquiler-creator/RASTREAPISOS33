@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coins, LogOut, Play, ShoppingCart } from 'lucide-react';
+import { Coins, LayoutGrid, LogOut, Play, ShoppingCart, UserCircle } from 'lucide-react';
 import { AppView, UserPlan, UserRole } from '../types';
 import { formatPremiumDaysLabel, formatPremiumRemainingLabel } from '../lib/billing';
 import { PROPERTY_GUIDES_CATALOG } from '../lib/propertyGuidesCatalog';
 import { APP_FAQ_ITEMS } from '../lib/appFaq';
 import { getTourCatalogForRole, resolveTourRole } from '../lib/guidedTour';
+import type { AccountIconKey } from '../lib/accountSections';
 import {
   getRoleBadgeClasses,
   getRoleDotClass,
   getRoleTextClass,
 } from '../lib/roleStyles';
+import { AccountHubIcon } from './AccountHubIcon';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface HeaderProps {
@@ -31,6 +33,9 @@ interface HeaderProps {
     totalInvoices?: number;
     savedFilters?: number;
     alerts?: number;
+    chats?: number;
+    tramites?: number;
+    tickets?: number;
   };
   onNavigate: (view: AppView) => void;
   onOpenAuth: (mode: 'login' | 'register') => void;
@@ -81,7 +86,7 @@ const BUSCAR_BANNER_PHRASES = [
 const VIEW_TITLES: Record<AppView, string> = {
   buscar: BUSCAR_BANNER_PHRASES[0],
   perfil: 'Perfil y copias de seguridad en Google Drive',
-  facturas: 'Facturas',
+  facturas: 'Facturación',
   favoritos: 'Mis favoritos',
   contactados: 'Anuncios contactados',
   'no-contesta': 'Anuncios sin respuesta (No contesta)',
@@ -100,14 +105,19 @@ const VIEW_TITLES: Record<AppView, string> = {
   'asesoria-ia': 'Asesoría jurídica (IA) · Recursos externos independientes',
   crm: 'CRM y Red Comercial · Jerarquía, actividad y comisiones',
   verificador: 'Panel de Verificador · Jornada, acceso y capturas de prueba',
-  visitas: 'Mi agenda y calendario de visitas',
+  visitas: 'Calendario · Gestión de Citas y Visitas',
   contactar: 'Contactar con RastreaPisos',
   'prueba-gratis': 'Prueba gratis · Alquiler directo de particular verificado',
-  'mis-propiedades': 'CRM Propietario · Publicar piso',
+  'mis-propiedades': 'Mis anuncios',
   'inmobiliarias-encubiertas': 'Son inmobiliaria/s encubiertas · Lista negra',
   'filtros-preferidos': 'Mis filtros preferidos · Búsquedas guardadas',
   'mis-alertas': 'Mis alertas · Avisos de nuevos anuncios',
   'que-me-dira': 'Juego ¿QUÉ ME DIRÁ? · Apuesta con RAS',
+  'mi-cuenta': 'Mi cuenta · Todas las secciones',
+  chats: 'Mis chats · Historial y envío de mensajes',
+  tramites: 'Mis trámites inmobiliarios · Checklists y calculadora',
+  estadisticas: 'Mis estadísticas · Actividad y seguimiento',
+  tickets: 'Soporte · Mis tickets de ayuda (telealquiler@gmail.com)',
 };
 
 const ROLE_SWITCH_OPTIONS: {
@@ -164,6 +174,14 @@ const ROLE_SWITCH_OPTIONS: {
     plan: 'premium',
     label: 'Propietario',
     roleLabel: 'Propietario',
+    isPremium: true,
+  },
+  {
+    value: 'inmobiliaria:premium',
+    role: 'inmobiliaria',
+    plan: 'premium',
+    label: 'Inmobiliaria',
+    roleLabel: 'Inmobiliaria',
     isPremium: true,
   },
   {
@@ -310,7 +328,10 @@ export function Header({
       view !== 'blogs' &&
       view !== 'asesoria-ia' &&
       view !== 'prueba-gratis' &&
-      view !== 'inmobiliarias-encubiertas'
+      view !== 'inmobiliarias-encubiertas' &&
+      view !== 'mi-cuenta' &&
+      view !== 'tramites' &&
+      view !== 'tickets'
     ) {
       setMenuOpen(false);
       setGuestMenuOpen(false);
@@ -375,13 +396,38 @@ export function Header({
   const accountMenuItems: {
     label: string;
     view: AppView;
+    icon: AccountIconKey;
+    iconClass: string;
     count?: number;
     showZeroCount?: boolean;
   }[] = [
-    { label: 'Perfil', view: 'perfil' },
+    { label: 'Perfil', view: 'perfil', icon: 'user', iconClass: 'text-[#0073b7]' },
+    {
+      label: 'Chats',
+      view: 'chats',
+      icon: 'message-square',
+      iconClass: 'text-[#25D366]',
+      count: counts.chats ?? 0,
+      showZeroCount: true,
+    },
+    {
+      label: 'Mis trámites inmobiliarios',
+      view: 'tramites',
+      icon: 'briefcase',
+      iconClass: 'text-[#0b7a4b]',
+      count: counts.tramites ?? 0,
+    },
+    {
+      label: 'Mis estadísticas',
+      view: 'estadisticas',
+      icon: 'bar-chart',
+      iconClass: 'text-[#0073b7]',
+    },
     {
       label: 'Mis filtros preferidos',
       view: 'filtros-preferidos',
+      icon: 'bookmark',
+      iconClass: 'text-[#2563eb]',
       count: counts.savedFilters ?? 0,
       showZeroCount: true,
     },
@@ -390,6 +436,8 @@ export function Header({
           {
             label: 'Mis alertas',
             view: 'mis-alertas' as AppView,
+            icon: 'bell' as AccountIconKey,
+            iconClass: 'text-[#d97706]',
             count: counts.alerts ?? 0,
             showZeroCount: true,
           },
@@ -400,78 +448,185 @@ export function Header({
           {
             label: 'Juego ¿QUÉ ME DIRÁ?',
             view: 'que-me-dira' as AppView,
+            icon: 'trophy' as AccountIconKey,
+            iconClass: 'text-[#ea580c]',
           },
         ]
       : []),
     {
-      label: isPartnerRestrictedRole ? 'Cobros' : 'Facturas',
+      label: isPartnerRestrictedRole ? 'Cobros' : 'Facturación',
       view: 'facturas',
+      icon: 'receipt',
+      iconClass: 'text-[#334155]',
       count: counts.totalInvoices ?? counts.pendingInvoices ?? 0,
       showZeroCount: true,
     },
     {
-      label: isAgendaRole ? 'Mi agenda' : 'Visitas',
+      label: 'Calendario',
       view: 'visitas',
+      icon: 'calendar',
+      iconClass: 'text-[#0f766e]',
       count: visitsCount,
     },
     ...(!isPartnerRestrictedRole
-      ? [{ label: 'Tienda a la carta', view: 'tienda' as AppView }]
+      ? [
+          {
+            label: 'Tienda a la carta',
+            view: 'tienda' as AppView,
+            icon: 'store' as AccountIconKey,
+            iconClass: 'text-[#ff4d36]',
+          },
+        ]
       : []),
     ...(!isPartnerRestrictedRole && canAccessVerifier
-      ? [{ label: 'Verificador', view: 'verificador' as AppView }]
+      ? [
+          {
+            label: 'Verificador',
+            view: 'verificador' as AppView,
+            icon: 'shield-check' as AccountIconKey,
+            iconClass: 'text-[#0b7a4b]',
+          },
+        ]
       : []),
     ...(canAccessCrm
       ? [
           {
             label: crmLabel,
             view: (isVerifierRole ? 'verificador' : 'crm') as AppView,
+            icon: 'users' as AccountIconKey,
+            iconClass: 'text-[#7c3aed]',
           },
         ]
       : []),
-    ...(isOwnerRole
-      ? [{ label: 'CRM Propietario · Publicar piso', view: 'mis-propiedades' as AppView }]
+    ...(isOwnerRole ||
+    userInfo?.roleLabel === 'Inmobiliaria' ||
+    isCaptadorRole
+      ? [
+          {
+            label: 'Mis anuncios',
+            view: 'mis-propiedades' as AppView,
+            icon: 'building' as AccountIconKey,
+            iconClass: 'text-[#0e7490]',
+          },
+        ]
       : []),
     ...(isAdmin && isCentralRole
       ? [
-          { label: 'Cargar propiedad (Admin)', view: 'mis-propiedades' as AppView },
-          { label: 'Prueba gratis (Admin)', view: 'prueba-gratis' as AppView },
+          {
+            label: 'Mis anuncios (Admin)',
+            view: 'mis-propiedades' as AppView,
+            icon: 'building' as AccountIconKey,
+            iconClass: 'text-[#0e7490]',
+          },
+          {
+            label: 'Prueba gratis (Admin)',
+            view: 'prueba-gratis' as AppView,
+            icon: 'sparkles' as AccountIconKey,
+            iconClass: 'text-[#b45309]',
+          },
         ]
       : []),
-    { label: 'Contactar', view: 'contactar' },
-    { label: 'FAQS de aplicacion', view: 'faq-app', count: APP_FAQ_ITEMS.length },
-    { label: 'Recorridos y guías de ayuda', view: 'recorridos', count: toursCount },
+    {
+      label: 'Soporte · Mis tickets',
+      view: 'tickets',
+      icon: 'ticket',
+      iconClass: 'text-[#0284c7]',
+      count: counts.tickets ?? 0,
+      showZeroCount: true,
+    },
+    { label: 'Contactar', view: 'contactar', icon: 'mail', iconClass: 'text-[#0284c7]' },
+    {
+      label: 'FAQS de aplicacion',
+      view: 'faq-app',
+      icon: 'help-circle',
+      iconClass: 'text-[#4f46e5]',
+      count: APP_FAQ_ITEMS.length,
+    },
+    {
+      label: 'Recorridos y guías de ayuda',
+      view: 'recorridos',
+      icon: 'compass',
+      iconClass: 'text-[#0b7a4b]',
+      count: toursCount,
+    },
   ];
 
   const utilityMenuItems: {
     label: string;
     view: AppView;
+    icon: AccountIconKey;
+    iconClass: string;
     count?: number;
     accent?: 'emerald' | 'blue';
   }[] = [
-    { label: 'Certificado de Solvencia', view: 'certificado', accent: 'emerald' },
-    { label: 'Historia de…', view: 'historia', accent: 'blue' },
-    { label: 'FAQ´S inmobiliarias', view: 'faq', count: 44, accent: 'blue' },
-    { label: 'Blogs inmobiliarios', view: 'blogs', count: 17, accent: 'emerald' },
+    {
+      label: 'Certificado de Solvencia',
+      view: 'certificado',
+      icon: 'award',
+      iconClass: 'text-[#059669]',
+      accent: 'emerald',
+    },
+    {
+      label: 'Historia de…',
+      view: 'historia',
+      icon: 'landmark',
+      iconClass: 'text-[#0073b7]',
+      accent: 'blue',
+    },
+    {
+      label: 'FAQ´S inmobiliarias',
+      view: 'faq',
+      icon: 'file-question',
+      iconClass: 'text-[#2563eb]',
+      count: 44,
+      accent: 'blue',
+    },
+    {
+      label: 'Blogs inmobiliarios',
+      view: 'blogs',
+      icon: 'newspaper',
+      iconClass: 'text-[#0f766e]',
+      count: 17,
+      accent: 'emerald',
+    },
     ...(legalAiEnabled
-      ? [{ label: 'Asesoría jurídica (IA)', view: 'asesoria-ia' as AppView, count: 2 }]
+      ? [
+          {
+            label: 'Asesoría jurídica (IA)',
+            view: 'asesoria-ia' as AppView,
+            icon: 'scale' as AccountIconKey,
+            iconClass: 'text-[#4338ca]',
+            count: 2,
+          },
+        ]
       : []),
   ];
 
-  const listMenuItems: { label: string; view: AppView; count?: number }[] = [
-    { label: 'Favoritos', view: 'favoritos', count: favoritesCount },
-    { label: 'Contactados', view: 'contactados', count: counts.contacted },
-    { label: 'No contesta', view: 'no-contesta', count: counts.noAnswer ?? 0 },
-    { label: 'Descartados', view: 'descartados', count: counts.discarded },
+  const listMenuItems: {
+    label: string;
+    view: AppView;
+    icon: AccountIconKey;
+    iconClass: string;
+    count?: number;
+  }[] = [
+    { label: 'Favoritos', view: 'favoritos', icon: 'heart', iconClass: 'text-rose-500', count: favoritesCount },
+    { label: 'Contactados', view: 'contactados', icon: 'phone-call', iconClass: 'text-[#0f172a]', count: counts.contacted },
+    { label: 'No contesta', view: 'no-contesta', icon: 'phone-missed', iconClass: 'text-amber-500', count: counts.noAnswer ?? 0 },
+    { label: 'Descartados', view: 'descartados', icon: 'trash', iconClass: 'text-slate-600', count: counts.discarded },
     {
       label: 'No disponibles',
       view: 'no-disponibles',
+      icon: 'ban',
+      iconClass: 'text-purple-600',
       count: counts.unavailable,
     },
-    { label: 'Me rechaza', view: 'me-rechaza', count: counts.rejected ?? 0 },
-    { label: 'Alquilados', view: 'alquilados', count: counts.rented },
+    { label: 'Me rechaza', view: 'me-rechaza', icon: 'user-x', iconClass: 'text-red-600', count: counts.rejected ?? 0 },
+    { label: 'Alquilados', view: 'alquilados', icon: 'home', iconClass: 'text-emerald-700', count: counts.rented },
     {
       label: 'Son inmobiliaria/s encubiertas',
       view: 'inmobiliarias-encubiertas',
+      icon: 'shield-alert',
+      iconClass: 'text-[#7c2d12]',
       count: counts.hiddenAgencies ?? 0,
     },
   ];
@@ -578,6 +733,23 @@ export function Header({
                       className="absolute left-0 mt-2.5 w-72 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-2 shadow-xl"
                     >
                       <div className="space-y-0.5">
+                        <button
+                          role="menuitem"
+                          type="button"
+                          data-testid="guest-menu-mi-cuenta"
+                          onClick={() => handleSelect('mi-cuenta')}
+                          className={`mb-1 flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-[13px] font-extrabold transition-colors ${
+                            currentView === 'mi-cuenta'
+                              ? 'border-[#06143d] bg-[#06143d] text-white'
+                              : 'border-[#dbeafe] bg-[#eff6ff] text-[#06143d] hover:bg-[#dbeafe]'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">Mi cuenta (todas)</span>
+                          </span>
+                          <span className="shrink-0 text-[10px] font-bold opacity-80">→</span>
+                        </button>
                         {utilityMenuItems.map((item) => (
                           <button
                             key={item.view}
@@ -585,13 +757,19 @@ export function Header({
                             type="button"
                             data-testid={`guest-menu-${item.view}`}
                             onClick={() => handleSelect(item.view)}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
+                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
                               currentView === item.view
                                 ? 'bg-[#eff6ff] text-[#0073b7]'
                                 : 'text-[#06143d] hover:bg-[#f4f6f9]'
                             }`}
                           >
-                            <span className="leading-snug">{item.label}</span>
+                            <span className="flex min-w-0 items-center gap-2 leading-snug">
+                              <AccountHubIcon
+                                name={item.icon}
+                                className={`h-4 w-4 shrink-0 ${item.iconClass}`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </span>
                             {typeof item.count === 'number' && (
                               <span className="ml-2 shrink-0 rounded bg-[#eef2f6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] tabular-nums">
                                 {item.count}
@@ -608,13 +786,16 @@ export function Header({
                               setGuestMenuOpen(false);
                               onOpenRentalGuides();
                             }}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
+                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
                               currentView === 'guias'
                                 ? 'bg-[#fff3f1] text-[#ff4d36]'
                                 : 'text-[#06143d] hover:bg-[#f4f6f9]'
                             }`}
                           >
-                            <span className="truncate">Guías Premium</span>
+                            <span className="flex min-w-0 items-center gap-2 truncate">
+                              <AccountHubIcon name="book-open" className="h-4 w-4 shrink-0 text-[#ff4d36]" />
+                              <span className="truncate">Guías Premium</span>
+                            </span>
                             <span className="ml-2 shrink-0 rounded bg-[#eef2f6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] tabular-nums">
                               {PROPERTY_GUIDES_CATALOG.length}
                             </span>
@@ -625,15 +806,51 @@ export function Header({
                           type="button"
                           data-testid="guest-menu-inmobiliarias-encubiertas"
                           onClick={() => handleSelect('inmobiliarias-encubiertas')}
-                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
                             currentView === 'inmobiliarias-encubiertas'
                               ? 'bg-rose-50 text-rose-700'
                               : 'text-rose-800 hover:bg-rose-50'
                           }`}
                         >
-                          <span className="leading-snug">Son inmobiliaria/s encubiertas</span>
+                          <span className="flex min-w-0 items-center gap-2 leading-snug">
+                            <AccountHubIcon name="shield-alert" className="h-4 w-4 shrink-0 text-[#7c2d12]" />
+                            <span className="truncate">Son inmobiliaria/s encubiertas</span>
+                          </span>
                           <span className="ml-2 shrink-0 rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-800 tabular-nums">
                             {counts.hiddenAgencies ?? 0}
+                          </span>
+                        </button>
+                        <div className="my-1 border-t border-[#eef2f6]" />
+                        <button
+                          role="menuitem"
+                          type="button"
+                          data-testid="guest-menu-tramites"
+                          onClick={() => handleSelect('tramites')}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
+                            currentView === 'tramites'
+                              ? 'bg-[#ecfdf5] text-[#0b7a4b]'
+                              : 'text-[#06143d] hover:bg-[#f4f6f9]'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2 leading-snug">
+                            <AccountHubIcon name="briefcase" className="h-4 w-4 shrink-0 text-[#0b7a4b]" />
+                            <span className="truncate">Mis trámites inmobiliarios</span>
+                          </span>
+                        </button>
+                        <button
+                          role="menuitem"
+                          type="button"
+                          data-testid="guest-menu-tickets"
+                          onClick={() => handleSelect('tickets')}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
+                            currentView === 'tickets'
+                              ? 'bg-[#eff6ff] text-[#0073b7]'
+                              : 'text-[#06143d] hover:bg-[#f4f6f9]'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2 leading-snug">
+                            <AccountHubIcon name="ticket" className="h-4 w-4 shrink-0 text-[#0284c7]" />
+                            <span className="truncate">Soporte · Mis tickets</span>
                           </span>
                         </button>
                       </div>
@@ -714,6 +931,7 @@ export function Header({
                     onClick={() => setMenuOpen((prev) => !prev)}
                     className="flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-1 text-[13px] font-bold text-[#06143d] transition-colors hover:text-[#ff4d36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f2342] sm:gap-1.5 sm:text-sm"
                   >
+                    <UserCircle className="h-4 w-4 shrink-0 text-[#0073b7]" aria-hidden="true" />
                     <span className="sm:hidden">Cuenta</span>
                     <span className="hidden sm:inline">Mi cuenta</span>
                     {userInfo && (() => {
@@ -817,6 +1035,26 @@ export function Header({
                         );
                       })()}
 
+                      <div className="border-b border-[#eef2f6] bg-white px-2.5 pt-2 pb-1 sm:px-3">
+                        <button
+                          role="menuitem"
+                          type="button"
+                          data-testid="account-menu-mi-cuenta"
+                          onClick={() => handleSelect('mi-cuenta')}
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition-colors sm:text-[13px] ${
+                            currentView === 'mi-cuenta'
+                              ? 'border-[#06143d] bg-[#06143d] text-white'
+                              : 'border-[#bfdbfe] bg-[#eff6ff] text-[#06143d] hover:bg-[#dbeafe]'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">Abrir Mi cuenta · Todas las secciones</span>
+                          </span>
+                          <span className="shrink-0 text-xs font-black">→</span>
+                        </button>
+                      </div>
+
                       <div
                         className={`p-2 sm:p-2.5 ${
                           isPartnerRestrictedRole
@@ -826,8 +1064,9 @@ export function Header({
                       >
                         {/* Columna 1: Mi cuenta */}
                         <div className="min-w-0 border-r border-[#eef2f6] pr-2 sm:pr-2.5">
-                          <p className="px-1.5 pb-1 text-[9.5px] font-extrabold tracking-wide text-[#64748b] uppercase sm:px-2 sm:text-[10px]">
-                            Mi cuenta
+                          <p className="flex items-center gap-1.5 px-1.5 pb-1 text-[9.5px] font-extrabold tracking-wide text-[#64748b] uppercase sm:px-2 sm:text-[10px]">
+                            <UserCircle className="h-3 w-3 text-[#0073b7]" aria-hidden="true" />
+                            <span>Mi cuenta</span>
                           </p>
                           <div className="space-y-0.5">
                             {accountMenuItems.map((item) => (
@@ -843,8 +1082,14 @@ export function Header({
                                     : 'text-[#06143d] hover:bg-[#f4f6f9]'
                                 }`}
                               >
-                                <span className="min-w-0 break-words leading-tight">
-                                  {item.label}
+                                <span className="flex min-w-0 items-center gap-1.5 leading-tight">
+                                  <AccountHubIcon
+                                    name={item.icon}
+                                    className={`h-3.5 w-3.5 shrink-0 ${item.iconClass}`}
+                                  />
+                                  <span className="min-w-0 break-words leading-tight">
+                                    {item.label}
+                                  </span>
                                 </span>
                                 {typeof item.count === 'number' &&
                                   (item.showZeroCount || item.count > 0) && (
@@ -865,8 +1110,9 @@ export function Header({
                               : 'col-span-2 order-3 border-t border-[#eef2f6] pt-1.5 sm:col-span-1 sm:order-2 sm:border-t-0 sm:border-r sm:border-[#eef2f6] sm:pt-0 sm:pr-2.5'
                           }`}
                         >
-                          <p className="px-1.5 pb-1 text-[9.5px] font-extrabold tracking-wide text-[#64748b] uppercase sm:px-2 sm:text-[10px]">
-                            Guías y recursos
+                          <p className="flex items-center gap-1.5 px-1.5 pb-1 text-[9.5px] font-extrabold tracking-wide text-[#64748b] uppercase sm:px-2 sm:text-[10px]">
+                            <AccountHubIcon name="book-open" className="h-3 w-3 text-[#059669]" />
+                            <span>Guías y recursos</span>
                           </p>
                           <div
                             className={
@@ -890,8 +1136,14 @@ export function Header({
                                     : 'text-[#06143d] hover:bg-[#f4f6f9]'
                                 }`}
                               >
-                                <span className="min-w-0 break-words leading-tight">
-                                  {item.label}
+                                <span className="flex min-w-0 items-center gap-1.5 leading-tight">
+                                  <AccountHubIcon
+                                    name={item.icon}
+                                    className={`h-3.5 w-3.5 shrink-0 ${item.iconClass}`}
+                                  />
+                                  <span className="min-w-0 break-words leading-tight">
+                                    {item.label}
+                                  </span>
                                 </span>
                                 {typeof item.count === 'number' && (
                                   <span className="shrink-0 rounded bg-[#eef2f6] px-1 py-0.5 font-mono text-[9.5px] font-bold text-[#475569] tabular-nums sm:px-1.5 sm:text-[10px]">
@@ -915,8 +1167,14 @@ export function Header({
                                     : 'text-[#06143d] hover:bg-[#f4f6f9]'
                                 }`}
                               >
-                                <span className="min-w-0 break-words leading-tight">
-                                  Guías Premium
+                                <span className="flex min-w-0 items-center gap-1.5 leading-tight">
+                                  <AccountHubIcon
+                                    name="book-open"
+                                    className="h-3.5 w-3.5 shrink-0 text-[#ff4d36]"
+                                  />
+                                  <span className="min-w-0 break-words leading-tight">
+                                    Guías Premium
+                                  </span>
                                 </span>
                                 <span className="shrink-0 rounded bg-[#eef2f6] px-1 py-0.5 font-mono text-[9.5px] font-bold text-[#475569] tabular-nums sm:px-1.5 sm:text-[10px]">
                                   {PROPERTY_GUIDES_CATALOG.length}
@@ -929,8 +1187,9 @@ export function Header({
                         {/* Columna 3: Mis listas (en móvil al lado de Mi cuenta; en tablet/desktop a la derecha) */}
                         {!isPartnerRestrictedRole && (
                           <div className="min-w-0 order-2 sm:order-3">
-                            <p className="px-1.5 pb-1 text-[9.5px] font-extrabold tracking-wide text-[#64748b] uppercase sm:px-2 sm:text-[10px]">
-                              Mis listas
+                            <p className="flex items-center gap-1.5 px-1.5 pb-1 text-[9.5px] font-extrabold tracking-wide text-[#64748b] uppercase sm:px-2 sm:text-[10px]">
+                              <AccountHubIcon name="heart" className="h-3 w-3 text-rose-500" />
+                              <span>Mis listas</span>
                             </p>
                             <div className="space-y-0.5">
                               {listMenuItems.map((item) => (
@@ -945,8 +1204,14 @@ export function Header({
                                       : 'text-[#06143d] hover:bg-[#f4f6f9]'
                                   }`}
                                 >
-                                  <span className="min-w-0 break-words leading-tight">
-                                    {item.label}
+                                  <span className="flex min-w-0 items-center gap-1.5 leading-tight">
+                                    <AccountHubIcon
+                                      name={item.icon}
+                                      className={`h-3.5 w-3.5 shrink-0 ${item.iconClass}`}
+                                    />
+                                    <span className="min-w-0 break-words leading-tight">
+                                      {item.label}
+                                    </span>
                                   </span>
                                   {typeof item.count === 'number' &&
                                     item.count > 0 && (
@@ -1033,8 +1298,8 @@ export function Header({
               ? 'Perfil de usuario'
               : currentView === 'facturas' && isPartnerRestrictedRole
               ? 'Cobros'
-              : currentView === 'visitas' && isAgendaRole
-              ? 'Mi agenda'
+              : currentView === 'visitas'
+              ? 'Calendario'
               : currentView === 'crm'
               ? crmLabel
               : VIEW_TITLES[currentView]}
