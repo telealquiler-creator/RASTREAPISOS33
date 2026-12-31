@@ -54,6 +54,8 @@ test('buildAccountHubGroups returns all main groups for a regular client', () =>
     'que-me-dira',
     'chats',
     'tramites',
+    'hipoteca',
+    'ficha-anuncio',
     'estadisticas',
     'perfil',
     'facturas',
@@ -141,6 +143,6 @@ test('buildAccountHubGroups adds role tools for admin and hides private lists fo
   );
   assert.equal(
     partnerGroups.find((g) => g.id === 'gestion')?.items.find((i) => i.view === 'visitas')?.label,
-    'Calendario'
+    'Calendario de citas'
   );
 });

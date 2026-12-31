@@ -33,6 +33,7 @@ import { computeAccountStats } from '../lib/accountStats';
 import { computeVisitReportStats } from '../lib/calendarSchedule';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { TelegramIcon } from './TelegramIcon';
+import { SectionHelpButton } from './SectionHelpButton';
 
 export interface AccountStatsViewProps {
   listings: readonly PropertyListing[];
@@ -61,6 +62,7 @@ export interface AccountStatsViewProps {
   onNavigate: (view: AppView) => void;
   onBackToAccount: () => void;
   onBackToSearch: () => void;
+  onOpenHelp?: () => void;
 }
 
 interface RoleKpiCard {
@@ -102,6 +104,7 @@ export function AccountStatsView({
   onNavigate,
   onBackToAccount,
   onBackToSearch,
+  onOpenHelp,
 }: AccountStatsViewProps) {
   const stats = useMemo(
     () =>
@@ -195,14 +198,14 @@ export function AccountStatsView({
         { label: 'Anuncios publicados', value: ownerStats.active, color: 'text-[#0b7a4b]', Icon: Building2, view: 'mis-propiedades' },
         { label: 'Borradores', value: draftsCount, color: 'text-[#64748b]', Icon: ClipboardCheck, view: 'mis-propiedades' },
         { label: 'Alquilados', value: ownerStats.rented, color: 'text-[#0073b7]', Icon: CheckCircle2, view: 'mis-propiedades' },
-        { label: 'Citas en Calendario', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
+        { label: 'Calendario de citas', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
       ];
     }
     if (isVerifierRole) {
       return [
         { label: 'Anuncios verificados', value: verifiedListingsCount, color: 'text-[#0b7a4b]', Icon: ShieldCheck, view: 'verificador' },
         { label: 'Catálogo total', value: listings.length, color: 'text-[#06143d]', Icon: Building2, view: 'buscar' },
-        { label: 'Citas en Calendario', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
+        { label: 'Calendario de citas', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
         { label: 'Cobros / Facturas', value: totalInvoicesCount, color: 'text-[#334155]', Icon: Receipt, view: 'facturas' },
       ];
     }
@@ -210,7 +213,7 @@ export function AccountStatsView({
       return [
         { label: 'Cobros registrados', value: totalInvoicesCount, color: 'text-[#06143d]', Icon: Receipt, view: 'facturas' },
         { label: 'Cobros pendientes', value: pendingInvoicesCount, color: 'text-[#d97706]', Icon: Receipt, view: 'facturas' },
-        { label: 'Citas en Calendario', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
+        { label: 'Calendario de citas', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
         { label: 'Mensajes preparados', value: stats.totalMessagesSent, color: 'text-[#25D366]', Icon: MessageSquare, view: 'chats' },
       ];
     }
@@ -218,7 +221,7 @@ export function AccountStatsView({
       { label: 'Favoritos', value: stats.favoritesCount, color: 'text-rose-500', Icon: Heart, view: 'favoritos' },
       { label: 'Contactados', value: stats.contactedCount, color: 'text-[#06143d]', Icon: PhoneCall, view: 'contactados' },
       { label: 'Mensajes preparados', value: stats.totalMessagesSent, color: 'text-[#25D366]', Icon: MessageSquare, view: 'chats' },
-      { label: 'Citas en Calendario', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
+      { label: 'Calendario de citas', value: stats.visitsCount, color: 'text-[#0f766e]', Icon: Calendar, view: 'visitas' },
     ];
   }, [
     draftsCount,
@@ -312,7 +315,7 @@ export function AccountStatsView({
     { label: 'Favoritos guardados', value: stats.favoritesCount, color: 'bg-rose-500', view: 'favoritos' },
     { label: 'Contactados', value: stats.contactedCount, color: 'bg-[#06143d]', view: 'contactados' },
     { label: 'Chats iniciados', value: stats.chatsListingsCount, color: 'bg-[#25D366]', view: 'chats' },
-    { label: 'Citas en Calendario', value: stats.visitsCount, color: 'bg-[#0f766e]', view: 'visitas' },
+    { label: 'Calendario de citas', value: stats.visitsCount, color: 'bg-[#0f766e]', view: 'visitas' },
     { label: 'No contesta', value: stats.noAnswerCount, color: 'bg-amber-500', view: 'no-contesta' },
     { label: 'Me rechaza', value: stats.rejectedCount, color: 'bg-red-600', view: 'me-rechaza' },
     { label: 'Descartados', value: stats.discardedCount, color: 'bg-slate-500', view: 'descartados' },
@@ -362,10 +365,20 @@ export function AccountStatsView({
                 <span>Ir al buscador</span>
               </button>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-extrabold text-white">
-              <Users className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-              <span>Vista adaptada: {roleBadgeText}</span>
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenHelp && (
+                <SectionHelpButton
+                  tourId="estadisticas"
+                  onClick={onOpenHelp}
+                  label="Ver recorrido de Mis estadísticas"
+                  className="border-white/30 bg-white text-[#06143d] hover:bg-[#eff6ff]"
+                />
+              )}
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-extrabold text-white">
+                <Users className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                <span>Vista adaptada: {roleBadgeText}</span>
+              </span>
+            </div>
           </div>
           <div className="mt-3 flex items-center gap-3">
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0073b7] text-white shadow-sm">

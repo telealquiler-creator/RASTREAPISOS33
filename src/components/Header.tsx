@@ -105,7 +105,7 @@ const VIEW_TITLES: Record<AppView, string> = {
   'asesoria-ia': 'Asesoría jurídica (IA) · Recursos externos independientes',
   crm: 'CRM y Red Comercial · Jerarquía, actividad y comisiones',
   verificador: 'Panel de Verificador · Jornada, acceso y capturas de prueba',
-  visitas: 'Calendario · Gestión de Citas y Visitas',
+  visitas: 'Calendario de citas · Gestión de Citas y Visitas',
   contactar: 'Contactar con RastreaPisos',
   'prueba-gratis': 'Prueba gratis · Alquiler directo de particular verificado',
   'mis-propiedades': 'Mis anuncios',
@@ -118,6 +118,8 @@ const VIEW_TITLES: Record<AppView, string> = {
   tramites: 'Mis trámites inmobiliarios · Checklists y calculadora',
   estadisticas: 'Mis estadísticas · Actividad y seguimiento',
   tickets: 'Soporte · Mis tickets de ayuda (telealquiler@gmail.com)',
+  'ficha-anuncio': 'Ficha completa de anuncio',
+  hipoteca: 'Calculadora hipotecaria · Simulador de cuotas y capacidad',
 };
 
 const ROLE_SWITCH_OPTIONS: {
@@ -331,6 +333,7 @@ export function Header({
       view !== 'inmobiliarias-encubiertas' &&
       view !== 'mi-cuenta' &&
       view !== 'tramites' &&
+      view !== 'hipoteca' &&
       view !== 'tickets'
     ) {
       setMenuOpen(false);
@@ -462,11 +465,17 @@ export function Header({
       showZeroCount: true,
     },
     {
-      label: 'Calendario',
+      label: 'Calendario de citas',
       view: 'visitas',
       icon: 'calendar',
       iconClass: 'text-[#0f766e]',
       count: visitsCount,
+    },
+    {
+      label: 'Calculadora hipotecaria',
+      view: 'hipoteca',
+      icon: 'landmark',
+      iconClass: 'text-[#0b7a4b]',
     },
     ...(!isPartnerRestrictedRole
       ? [
@@ -835,6 +844,22 @@ export function Header({
                           <span className="flex min-w-0 items-center gap-2 leading-snug">
                             <AccountHubIcon name="briefcase" className="h-4 w-4 shrink-0 text-[#0b7a4b]" />
                             <span className="truncate">Mis trámites inmobiliarios</span>
+                          </span>
+                        </button>
+                        <button
+                          role="menuitem"
+                          type="button"
+                          data-testid="guest-menu-hipoteca"
+                          onClick={() => handleSelect('hipoteca')}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
+                            currentView === 'hipoteca'
+                              ? 'bg-[#ecfdf5] text-[#0b7a4b]'
+                              : 'text-[#06143d] hover:bg-[#f4f6f9]'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2 leading-snug">
+                            <AccountHubIcon name="landmark" className="h-4 w-4 shrink-0 text-[#0f766e]" />
+                            <span className="truncate">Calculadora hipotecaria</span>
                           </span>
                         </button>
                         <button
@@ -1299,7 +1324,7 @@ export function Header({
               : currentView === 'facturas' && isPartnerRestrictedRole
               ? 'Cobros'
               : currentView === 'visitas'
-              ? 'Calendario'
+              ? 'Calendario de citas'
               : currentView === 'crm'
               ? crmLabel
               : VIEW_TITLES[currentView]}

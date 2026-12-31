@@ -29,6 +29,7 @@ import {
   createProcedureFromTemplate,
   saveUserProcedures,
 } from '../lib/realEstateProcedures';
+import { SectionHelpButton } from './SectionHelpButton';
 
 export interface RealEstateProceduresViewProps {
   userId?: string | null;
@@ -38,6 +39,7 @@ export interface RealEstateProceduresViewProps {
   onNavigate: (view: AppView) => void;
   onBackToAccount: () => void;
   onBackToSearch: () => void;
+  onOpenHelp?: () => void;
 }
 
 const STATUS_BADGE_CLASS: Record<ProcedureStatus, string> = {
@@ -54,6 +56,7 @@ export function RealEstateProceduresView({
   onNavigate,
   onBackToAccount,
   onBackToSearch,
+  onOpenHelp,
 }: RealEstateProceduresViewProps) {
   const [categoryFilter, setCategoryFilter] = useState<'all' | ProcedureCategory>('all');
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -217,6 +220,14 @@ export function RealEstateProceduresView({
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Nuevo trámite</span>
                 </button>
+                {onOpenHelp && (
+                  <SectionHelpButton
+                    tourId="tramites"
+                    onClick={onOpenHelp}
+                    label="Ver recorrido de Mis trámites"
+                    className="border-white/30 bg-white text-[#06143d] hover:bg-[#eff6ff]"
+                  />
+                )}
               </div>
               <div className="flex items-center gap-3 pt-1">
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0b7a4b] text-white shadow-sm">

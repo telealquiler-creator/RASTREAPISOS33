@@ -1001,7 +1001,7 @@ export function ProfileTabsShell({
                           onClick={() => onNavigateView('visitas')}
                           className="font-bold text-[#0b7a4b] hover:underline"
                         >
-                          Calendario
+                          Calendario de citas
                         </button>
                         {' · '}
                         <button

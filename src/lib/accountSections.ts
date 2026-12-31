@@ -134,7 +134,7 @@ export function buildAccountHubGroups(ctx: AccountSectionContext): AccountSectio
       : []),
     {
       view: 'visitas',
-      label: 'Calendario',
+      label: 'Calendario de citas',
       description: 'Autoagenda, disponibilidad horaria, citas confirmadas, recordatorios y reportes.',
       group: 'gestion',
       icon: 'calendar',
@@ -185,6 +185,22 @@ export function buildAccountHubGroups(ctx: AccountSectionContext): AccountSectio
       icon: 'bar-chart',
       iconClass: 'bg-[#0073b7] text-white',
       requiresAuth: true,
+    },
+    {
+      view: 'hipoteca',
+      label: 'Calculadora hipotecaria',
+      description: 'Simula tu cuota mensual, gastos de compra estimados y qué precio puedes pagar.',
+      group: 'gestion',
+      icon: 'landmark',
+      iconClass: 'bg-[#0b7a4b] text-white',
+    },
+    {
+      view: 'ficha-anuncio',
+      label: 'Ficha completa de anuncio',
+      description: 'Vista detallada con galería, Insights reales, hipoteca, reseñas y propiedades similares.',
+      group: 'gestion',
+      icon: 'home',
+      iconClass: 'bg-[#0e7490] text-white',
     },
   ];
 

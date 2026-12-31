@@ -44,7 +44,9 @@ export type AppView =
   | 'chats'
   | 'tramites'
   | 'estadisticas'
-  | 'tickets';
+  | 'tickets'
+  | 'ficha-anuncio'
+  | 'hipoteca';
 
 export interface PropertyListing {
   id: string;

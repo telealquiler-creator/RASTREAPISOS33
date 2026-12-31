@@ -66,6 +66,13 @@ test('resolveContextualTourId picks the exact minirecorrido for views and overla
   assert.equal(resolveContextualTourId('certificado'), 'guias-recursos');
   assert.equal(resolveContextualTourId('historia'), 'guias-recursos');
   assert.equal(resolveContextualTourId('guias'), 'guias-recursos');
+  assert.equal(resolveContextualTourId('ficha-anuncio'), 'ficha-anuncio');
+  assert.equal(resolveContextualTourId('hipoteca'), 'hipoteca');
+  assert.equal(resolveContextualTourId('mis-propiedades'), 'mis-anuncios');
+  assert.equal(resolveContextualTourId('chats'), 'chats');
+  assert.equal(resolveContextualTourId('tramites'), 'tramites');
+  assert.equal(resolveContextualTourId('estadisticas'), 'estadisticas');
+  assert.equal(resolveContextualTourId('tickets'), 'tickets');
 });
 
 test('resolveTourRole and role-based orders differentiate guest, freemium, premium, verifier, partner, and admin', () => {
@@ -82,8 +89,14 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'filtros-preferidos',
     'listados',
     'anuncio',
+    'ficha-anuncio',
+    'hipoteca',
     'que-me-dira',
     'agenda',
+    'chats',
+    'tramites',
+    'estadisticas',
+    'tickets',
     'tienda',
     'carrito',
     'pago',
@@ -96,9 +109,13 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'filtros-preferidos',
     'listados',
     'anuncio',
+    'ficha-anuncio',
     'que-me-dira',
     'verificador',
     'agenda',
+    'chats',
+    'estadisticas',
+    'tickets',
     'mi-cuenta',
     'cuenta',
   ]);
@@ -107,7 +124,11 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'filtros-preferidos',
     'listados',
     'anuncio',
+    'ficha-anuncio',
     'agenda',
+    'chats',
+    'estadisticas',
+    'tickets',
     'crm',
     'mi-cuenta',
     'cuenta',
@@ -117,8 +138,15 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     'filtros-preferidos',
     'listados',
     'anuncio',
+    'ficha-anuncio',
+    'hipoteca',
     'que-me-dira',
     'agenda',
+    'chats',
+    'tramites',
+    'estadisticas',
+    'tickets',
+    'mis-anuncios',
     'tienda',
     'carrito',
     'pago',
@@ -147,8 +175,14 @@ test('full client tour includes Referencia, Informe, Pago, Mi cuenta sections, a
     'filtros-preferidos',
     'listados',
     'anuncio',
+    'ficha-anuncio',
+    'hipoteca',
     'que-me-dira',
     'agenda',
+    'chats',
+    'tramites',
+    'estadisticas',
+    'tickets',
     'tienda',
     'carrito',
     'pago',

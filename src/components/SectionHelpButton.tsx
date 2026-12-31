@@ -24,6 +24,13 @@ const SECTION_TITLES: Record<TourId, string> = {
   'mi-cuenta': 'Ayuda de Panel Mi cuenta',
   verificador: 'Ayuda de Verificador',
   crm: 'Ayuda de CRM',
+  'ficha-anuncio': 'Ayuda de Ficha de anuncio',
+  hipoteca: 'Ayuda de Calculadora hipotecaria',
+  'mis-anuncios': 'Ayuda de Mis anuncios',
+  chats: 'Ayuda de Historial de chats',
+  tramites: 'Ayuda de Trámites inmobiliarios',
+  estadisticas: 'Ayuda de Mis estadísticas',
+  tickets: 'Ayuda de Soporte y tickets',
 };
 
 export function SectionHelpButton({

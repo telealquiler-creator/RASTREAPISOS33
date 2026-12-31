@@ -169,6 +169,8 @@ import { ChatsHistoryView } from './components/ChatsHistoryView';
 import { RealEstateProceduresView } from './components/RealEstateProceduresView';
 import { AccountStatsView } from './components/AccountStatsView';
 import { SupportTicketsView } from './components/SupportTicketsView';
+import { PropertyDetailSheetView } from './components/PropertyDetailSheetView';
+import { MortgageCalculatorView } from './components/MortgageCalculatorPanel';
 import {
   appendChatLogEntry,
   buildChatHistoryEntries,
@@ -786,6 +788,8 @@ export default function App() {
   const [localTickets, setLocalTickets] = useState<SupportTicketItem[]>([]);
   const [descriptionListing, setDescriptionListing] =
     useState<PropertyListing | null>(null);
+  const [selectedSheetListingId, setSelectedSheetListingId] =
+    useState<string | null>(null);
   const [pendingCategoryConfirm, setPendingCategoryConfirm] = useState<{
     listing: PropertyListing;
     category: UserListingCategory;
@@ -4106,7 +4110,9 @@ export default function App() {
       setUpgradeModalOpen(true);
       return;
     }
-    setDescriptionListing(listing);
+    setSelectedSheetListingId(listing.id);
+    setCurrentView('ficha-anuncio');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleAddListingToCart = (listing: PropertyListing) => {
@@ -6593,7 +6599,11 @@ export default function App() {
             whatsappMessages={accountData.whatsappMessages}
             whatsappSentAt={accountData.whatsappSentAt}
             chatLog={loadChatLog(tourUserId)}
-            onViewListing={(target) => setDescriptionListing(target)}
+            onViewListing={(target) => {
+              setSelectedSheetListingId(target.id);
+              setCurrentView('ficha-anuncio');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onOpenWhatsApp={handleOpenWhatsApp}
             onOpenTelegram={handleOpenTelegram}
             onSendMessage={handleWhatsAppSent}
@@ -6605,6 +6615,7 @@ export default function App() {
               setCurrentView('buscar');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenHelp={() => openTourFor('chats', false)}
           />
         ) : currentView === 'tramites' ? (
           <RealEstateProceduresView
@@ -6624,6 +6635,7 @@ export default function App() {
               setCurrentView('buscar');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenHelp={() => openTourFor('tramites', false)}
           />
         ) : currentView === 'estadisticas' && user && accountData ? (
           <AccountStatsView
@@ -6675,6 +6687,7 @@ export default function App() {
               setCurrentView('buscar');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenHelp={() => openTourFor('estadisticas', false)}
           />
         ) : currentView === 'tickets' ? (
           <SupportTicketsView
@@ -6691,7 +6704,92 @@ export default function App() {
               setCurrentView('mi-cuenta');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenHelp={() => openTourFor('tickets', false)}
           />
+        ) : currentView === 'hipoteca' ? (
+          <MortgageCalculatorView
+            onBackToAccount={() => {
+              setCurrentView('mi-cuenta');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBackToSearch={() => {
+              setCurrentView('buscar');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenProcedures={() => {
+              setCurrentView('tramites');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenHelp={() => openTourFor('hipoteca', false)}
+          />
+        ) : currentView === 'ficha-anuncio' ? (
+          (() => {
+            const activeSheetListing =
+              unifiedCatalogListings.find((item) => item.id === selectedSheetListingId) ||
+              unifiedCatalogListings[0] ||
+              null;
+            if (!activeSheetListing) {
+              return (
+                <div className="mx-auto max-w-xl rounded-2xl border border-[#dce3ec] bg-white p-8 text-center">
+                  <h1 className="font-display text-xl font-extrabold text-[#06143d]">
+                    Sin anuncio seleccionado
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('buscar')}
+                    className="mt-4 inline-flex h-10 items-center rounded-xl bg-[#06143d] px-4 text-xs font-bold text-white"
+                  >
+                    Ir al buscador
+                  </button>
+                </div>
+              );
+            }
+            return (
+              <PropertyDetailSheetView
+                listing={activeSheetListing}
+                allListings={unifiedCatalogListings}
+                isFavorite={Boolean(accountData?.favorites.includes(activeSheetListing.id))}
+                isContactUnlocked={!isListingLocked(activeSheetListing.id)}
+                userDisplayName={accountData?.profile.displayName || user?.displayName || ''}
+                userEmail={user?.email || accountData?.profile.email || ''}
+                userKey={tourUserId}
+                existingNoteText={null}
+                onBackToList={() => {
+                  setCurrentView('buscar');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onSelectListing={(next) => {
+                  setSelectedSheetListingId(next.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onToggleFavorite={(id) => handleToggleFavorite(id)}
+                onOpenMap={(target) => setMapModalListingId(target.id)}
+                onScheduleVisit={(target) => {
+                  if (!ensureSignedIn()) return;
+                  setVisitModalState({ open: true, listing: target, editingVisit: null });
+                }}
+                onSaveNote={(id, text) => handleSaveNote(id, text)}
+                onOpenUnlockOrStore={(target) => {
+                  setUpgradeTargetListing(target);
+                  setUpgradeReason('whatsapp');
+                  setUpgradeModalOpen(true);
+                }}
+                onRecordChat={(target, message, channel) =>
+                  handleWhatsAppSent(target.id, message, channel)
+                }
+                onReportError={(target) => {
+                  setSelectedSheetListingId(target.id);
+                  setCurrentView('tickets');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onNavigateView={(view) => {
+                  setCurrentView(view);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenHelp={() => openTourFor('ficha-anuncio', false)}
+              />
+            );
+          })()
         ) : currentView === 'asesoria-ia' && legalAiEnabled ? (
           <LegalAiView
             onBackToSearch={() => {
@@ -6786,6 +6884,7 @@ export default function App() {
                 setCurrentView('buscar');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onOpenHelp={() => openTourFor('mis-anuncios', false)}
             />
           ) : (
             <div className="mx-auto max-w-xl rounded-2xl border border-[#dce3ec] bg-white p-6 text-center shadow-xs">

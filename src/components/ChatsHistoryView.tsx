@@ -37,6 +37,7 @@ import {
 import type { ChatChannel } from './WhatsAppModal';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { TelegramIcon } from './TelegramIcon';
+import { SectionHelpButton } from './SectionHelpButton';
 
 export interface ChatsHistoryViewProps {
   listings: readonly PropertyListing[];
@@ -51,6 +52,7 @@ export interface ChatsHistoryViewProps {
   onSendMessage: (listingId: string, sentMessage: string, channel: ChatChannel) => void;
   onBackToAccount: () => void;
   onBackToSearch: () => void;
+  onOpenHelp?: () => void;
 }
 
 function formatSentAt(iso: string): string {
@@ -374,6 +376,7 @@ export function ChatsHistoryView({
   onSendMessage,
   onBackToAccount,
   onBackToSearch,
+  onOpenHelp,
 }: ChatsHistoryViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [channelFilter, setChannelFilter] = useState<ChatHistoryChannelFilter>('all');
@@ -519,6 +522,14 @@ export function ChatsHistoryView({
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Nuevo mensaje</span>
                 </button>
+                {onOpenHelp && (
+                  <SectionHelpButton
+                    tourId="chats"
+                    onClick={onOpenHelp}
+                    label="Ver recorrido de Chats"
+                    className="border-white/30 bg-white text-[#06143d] hover:bg-[#eff6ff]"
+                  />
+                )}
               </div>
               <div className="flex items-center gap-3 pt-1">
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-sm">

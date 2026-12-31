@@ -475,9 +475,9 @@ export function MyAdsDashboardSection({
               Icon: ShieldCheck,
             },
             {
-              title: 'Calendario',
+              title: 'Calendario de citas',
               desc: 'Organiza fácilmente las citas y horarios con tus interesados.',
-              cta: 'Ir a Calendario',
+              cta: 'Ir a Calendario de citas',
               view: 'visitas' as AppView,
               Icon: Calendar,
             },

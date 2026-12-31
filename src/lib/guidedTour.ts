@@ -25,7 +25,14 @@ export type TourId =
   | 'cuenta'
   | 'mi-cuenta'
   | 'verificador'
-  | 'crm';
+  | 'crm'
+  | 'ficha-anuncio'
+  | 'hipoteca'
+  | 'mis-anuncios'
+  | 'chats'
+  | 'tramites'
+  | 'estadisticas'
+  | 'tickets';
 
 export interface TourPrices {
   singleListing: number;
@@ -136,8 +143,14 @@ export const FULL_TOUR_ORDER: readonly TourId[] = [
   'filtros-preferidos',
   'listados',
   'anuncio',
+  'ficha-anuncio',
+  'hipoteca',
   'que-me-dira',
   'agenda',
+  'chats',
+  'tramites',
+  'estadisticas',
+  'tickets',
   'tienda',
   'carrito',
   'pago',
@@ -180,8 +193,15 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
         'filtros-preferidos',
         'listados',
         'anuncio',
+        'ficha-anuncio',
+        'hipoteca',
         'que-me-dira',
         'agenda',
+        'chats',
+        'tramites',
+        'estadisticas',
+        'tickets',
+        'mis-anuncios',
         'tienda',
         'carrito',
         'pago',
@@ -197,9 +217,13 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
         'filtros-preferidos',
         'listados',
         'anuncio',
+        'ficha-anuncio',
         'que-me-dira',
         'verificador',
         'agenda',
+        'chats',
+        'estadisticas',
+        'tickets',
         'mi-cuenta',
         'cuenta',
       ];
@@ -210,7 +234,11 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
         'filtros-preferidos',
         'listados',
         'anuncio',
+        'ficha-anuncio',
         'agenda',
+        'chats',
+        'estadisticas',
+        'tickets',
         'crm',
         'mi-cuenta',
         'cuenta',
@@ -308,6 +336,48 @@ const BASE_TOUR_DEFINITIONS: Record<TourId, TourDefinition> = {
     shortLabel: 'CRM',
     description: 'Gestión de red comercial, usuarios, verificadores y ajustes.',
   },
+  'ficha-anuncio': {
+    id: 'ficha-anuncio',
+    label: 'Ficha completa de anuncio',
+    shortLabel: 'Ficha anuncio',
+    description: 'Galería, servicios, RastreaPisos Insights, chat, visita, contraoferta, hipoteca, reseñas y similares.',
+  },
+  hipoteca: {
+    id: 'hipoteca',
+    label: 'Calculadora hipotecaria',
+    shortLabel: 'Hipoteca',
+    description: 'Simulador de cuota mensual, intereses, impuestos/gastos y precio máximo asumible.',
+  },
+  'mis-anuncios': {
+    id: 'mis-anuncios',
+    label: 'Mis anuncios',
+    shortLabel: 'Mis anuncios',
+    description: 'Publicados, no publicados, borradores, búsqueda y alta rápida de propiedades.',
+  },
+  chats: {
+    id: 'chats',
+    label: 'Mis chats (WhatsApp y Telegram)',
+    shortLabel: 'Chats',
+    description: 'Historial agrupado por teléfono y envío directo de mensajes por WhatsApp o Telegram.',
+  },
+  tramites: {
+    id: 'tramites',
+    label: 'Mis trámites inmobiliarios',
+    shortLabel: 'Trámites',
+    description: 'Checklists de alquiler o compra y calculadora rápida de gastos de entrada.',
+  },
+  estadisticas: {
+    id: 'estadisticas',
+    label: 'Mis estadísticas por rol',
+    shortLabel: 'Estadísticas',
+    description: 'Indicadores y gráficos en tiempo real adaptados a tu tipo de usuario.',
+  },
+  tickets: {
+    id: 'tickets',
+    label: 'Soporte y tickets de ayuda',
+    shortLabel: 'Soporte',
+    description: 'Crea y sigue tus tickets de ayuda o contacta con telealquiler@gmail.com.',
+  },
 };
 
 export const TOUR_CATALOG: readonly TourDefinition[] = FULL_TOUR_ORDER.map(
@@ -369,11 +439,21 @@ export function resolveContextualTourId(
       return 'verificador';
     case 'crm':
       return 'crm';
-    case 'mi-cuenta':
+    case 'ficha-anuncio':
+      return 'ficha-anuncio';
+    case 'hipoteca':
+      return 'hipoteca';
+    case 'mis-propiedades':
+      return 'mis-anuncios';
     case 'chats':
+      return 'chats';
     case 'tramites':
+      return 'tramites';
     case 'estadisticas':
+      return 'estadisticas';
     case 'tickets':
+      return 'tickets';
+    case 'mi-cuenta':
       return 'mi-cuenta';
     case 'perfil':
     case 'facturas':
@@ -3778,6 +3858,228 @@ export function getGuidedTourStepsForId(
           },
         ],
         'Guías y recursos'
+      );
+    case 'ficha-anuncio':
+      return renumberBadges(
+        [
+          {
+            id: 'ficha-galeria',
+            tourId: 'ficha-anuncio',
+            badge: '',
+            title: 'Galería y navegación de la ficha',
+            summary:
+              'Recorre la ficha completa del inmueble, navega entre anuncios con Anterior/Siguiente, guarda en favoritos o comparte el resumen en 1 clic.',
+            howTo: 'Pulsa Mapa para ver la ubicación exacta o «Añadir nota» para guardar tus apuntes privados.',
+            bullets: [
+              'Muestra antigüedad real de publicación y referencia RastreaPisos.',
+              'Acceso rápido a fotos, mapa y guardado en favoritos.',
+            ],
+            targetSelector: '[data-tour="ficha-gallery"]',
+            ensureView: 'ficha-anuncio',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 3800,
+          },
+          {
+            id: 'ficha-servicios-insights',
+            tourId: 'ficha-anuncio',
+            badge: '',
+            title: 'Servicios y RastreaPisos Insights',
+            summary:
+              'Compara el €/m² frente a la mediana real de la zona, revisa el alquiler/rentabilidad estimada en ventas y accede a trámites, certificado o alertas.',
+            howTo: 'Todos los datos de comparación proceden en tiempo real del catálogo cargado.',
+            bullets: [
+              'Servicios rápidos: Hipoteca, Trámites, Certificado, Citas, Alertas y Soporte.',
+              'RastreaPisos Insights muestra si está por debajo o por encima de la zona.',
+            ],
+            targetSelector: '[data-tour="ficha-insights"]',
+            ensureView: 'ficha-anuncio',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'left',
+            autoPlayMs: 4200,
+          },
+          {
+            id: 'ficha-contacto-hipoteca',
+            tourId: 'ficha-anuncio',
+            badge: '',
+            title: 'Chat, contraoferta, hipoteca y similares',
+            summary:
+              'Contacta por WhatsApp o Telegram, agenda una visita presencial, simula la hipoteca, lee o publica reseñas y explora propiedades similares.',
+            howTo: 'Usa «Hacer una contraoferta» para preparar un mensaje listo en el cuadro de chat.',
+            bullets: [
+              'Simulador de hipotecas integrado con Fijo/Variable y gastos estimados.',
+              'Propiedades similares ordenadas automáticamente por zona, tipo y precio.',
+            ],
+            targetSelector: '[data-tour="ficha-contact"]',
+            ensureView: 'ficha-anuncio',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'left',
+            autoPlayMs: 4200,
+          },
+        ],
+        'Ficha de anuncio'
+      );
+    case 'hipoteca':
+      return renumberBadges(
+        [
+          {
+            id: 'hipoteca-simulador',
+            tourId: 'hipoteca',
+            badge: '',
+            title: 'Calculadora hipotecaria y capacidad de compra',
+            summary:
+              'Simula tu cuota mensual ajustando precio, ahorro aportado, plazo e interés (fijo o variable), incluyendo gastos estimados de obra nueva o segunda mano.',
+            howTo: 'Cambia a la pestaña «¿Qué precio puedo pagar?» para calcular tu presupuesto máximo desde tu cuota y ahorros.',
+            bullets: [
+              'Desglose visual entre pago inicial, capital hipotecado e intereses totales.',
+              'Acceso directo a la calculadora de trámites y gastos de compraventa.',
+            ],
+            targetSelector: '[data-tour="mortgage-simulator"]',
+            ensureView: 'hipoteca',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4200,
+          },
+        ],
+        'Hipoteca'
+      );
+    case 'mis-anuncios':
+      return renumberBadges(
+        [
+          {
+            id: 'mis-anuncios-panel',
+            tourId: 'mis-anuncios',
+            badge: '',
+            title: 'Gestión de Mis anuncios',
+            summary:
+              'Organiza tus anuncios en Publicados, No publicados y Borradores, busca por ubicación o referencia y publica nuevos inmuebles con captura o manualmente.',
+            howTo: 'Como propietario verás el total publicado por ti; en modo Admin se muestra además el desglose global del catálogo.',
+            bullets: [
+              'Guarda borradores locales antes de publicar definitivamente.',
+              'Accesos directos a Trámites, Certificado, Calendario de citas y Soporte.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'mis-propiedades',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4200,
+          },
+        ],
+        'Mis anuncios'
+      );
+    case 'chats':
+      return renumberBadges(
+        [
+          {
+            id: 'chats-panel',
+            tourId: 'chats',
+            badge: '',
+            title: 'Historial de chats (WhatsApp y Telegram)',
+            summary:
+              'Consulta todos los anuncios con los que has hablado agrupados por teléfono y reenvía o continúa mensajes por WhatsApp o Telegram.',
+            howTo: 'Filtra por canal o busca por barrio, nombre o teléfono para retomar cualquier conversación al instante.',
+            bullets: [
+              'Incluye plantillas optimizadas para primer contacto y seguimiento.',
+              'Enlace directo para abrir la ficha del anuncio desde cada conversación.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'chats',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+        ],
+        'Chats'
+      );
+    case 'tramites':
+      return renumberBadges(
+        [
+          {
+            id: 'tramites-panel',
+            tourId: 'tramites',
+            badge: '',
+            title: 'Mis trámites inmobiliarios',
+            summary:
+              'Gestiona checklists paso a paso para alquiler o compraventa y calcula los gastos estimados de entrada, fianza, ITP o IVA.',
+            howTo: 'Marca cada paso completado para llevar el control exacto de tu operación.',
+            bullets: [
+              'Plantillas listas para alquiler, reserva, contrato y firma en notaría.',
+              'Integrado con la Calculadora hipotecaria y Mis estadísticas.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'tramites',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+        ],
+        'Trámites'
+      );
+    case 'estadisticas':
+      return renumberBadges(
+        [
+          {
+            id: 'estadisticas-panel',
+            tourId: 'estadisticas',
+            badge: '',
+            title: 'Mis estadísticas adaptadas a tu rol',
+            summary:
+              'Consulta indicadores reales de tu cuenta según seas cliente, propietario, inmobiliaria, captador, verificador, afiliado, distribuidor o admin.',
+            howTo: 'Pulsa cualquier indicador o barra para abrir directamente la sección correspondiente.',
+            bullets: [
+              'Todos los valores se calculan en vivo desde tu actividad real.',
+              'Incluye embudo de contactos, canales de mensajería, citas y trámites.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'estadisticas',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+        ],
+        'Estadísticas'
+      );
+    case 'tickets':
+      return renumberBadges(
+        [
+          {
+            id: 'tickets-panel',
+            tourId: 'tickets',
+            badge: '',
+            title: 'Soporte y tickets de ayuda',
+            summary:
+              'Abre tickets para resolver incidencias, dudas técnicas o consultas sobre anuncios y sigue su estado desde tu cuenta.',
+            howTo: 'También puedes contactar directamente por correo en telealquiler@gmail.com.',
+            bullets: [
+              'Filtra y ordena tus tickets por estado o prioridad.',
+              'Sincronizado junto con el resto de tus mensajes de contacto.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'tickets',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+        ],
+        'Soporte'
       );
   }
 }

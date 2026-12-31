@@ -282,7 +282,7 @@ export function VisitsCalendarView({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0f5c4d] sm:text-3xl">
-            Calendario · Gestión de Citas y Visitas
+            Calendario de citas · Gestión de Citas y Visitas
           </h1>
           <p className="mt-1 text-xs text-[#5c6f84] sm:text-sm">
             {isAgendaMode
@@ -305,7 +305,7 @@ export function VisitsCalendarView({
             <SectionHelpButton
               tourId="agenda"
               onClick={onOpenHelp}
-              label="Ver recorrido de Calendario"
+              label="Ver recorrido de Calendario de citas"
             />
           )}
           <button

@@ -33,6 +33,7 @@ import {
 import { compressScreenshotFile } from '../lib/verifications';
 import { extractImagesFromZipFile } from '../lib/listingPhotos';
 import { MyAdsDashboardSection, type MyAdDraftItem } from './MyAdsDashboardSection';
+import { SectionHelpButton } from './SectionHelpButton';
 
 interface OwnerPropertiesViewProps {
   currentUserUid: string;
@@ -52,6 +53,7 @@ interface OwnerPropertiesViewProps {
   onDeleteOwnerProperty: (id: string) => void;
   onBackToSearch: () => void;
   onNavigateView?: (view: import('../types').AppView) => void;
+  onOpenHelp?: () => void;
 }
 
 const STATUS_BADGES: Record<
@@ -96,6 +98,7 @@ export function OwnerPropertiesView({
   onDeleteOwnerProperty,
   onBackToSearch,
   onNavigateView,
+  onOpenHelp,
 }: OwnerPropertiesViewProps) {
   const [editingRecord, setEditingRecord] = useState<UnifiedPropertyRecord | null>(null);
   const [showForm, setShowForm] = useState<boolean>(false);
@@ -140,12 +143,27 @@ export function OwnerPropertiesView({
   const [photosBusy, setPhotosBusy] = useState(false);
   const [photosNotice, setPhotosNotice] = useState('');
 
+  const isAdminView = isAdmin || isAdminUploadMode;
+
   const myProperties = useMemo(() => {
-    if (isAdmin) return ownerProperties;
-    return ownerProperties.filter(
-      (item) => item.ownerUid === currentUserUid || item.ownerEmail === currentUserEmail
-    );
-  }, [ownerProperties, isAdmin, currentUserUid, currentUserEmail]);
+    if (isAdminView) return ownerProperties;
+    const normalizedEmail = (currentUserEmail || '').trim().toLowerCase();
+    return ownerProperties.filter((item) => {
+      if (currentUserUid && item.ownerUid === currentUserUid) return true;
+      if (normalizedEmail && (item.ownerEmail || '').trim().toLowerCase() === normalizedEmail) {
+        return true;
+      }
+      return false;
+    });
+  }, [ownerProperties, isAdminView, currentUserUid, currentUserEmail]);
+
+  const myActivePublishedCount = useMemo(
+    () =>
+      myProperties.filter(
+        (item) => !item.ownerStatus || item.ownerStatus === 'activo'
+      ).length,
+    [myProperties]
+  );
 
   const activeOwnerCount = useMemo(
     () =>
@@ -396,53 +414,79 @@ export function OwnerPropertiesView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (showForm && !editingRecord) {
-              setShowForm(false);
-            } else {
-              resetForm();
-              setShowForm(true);
-            }
-          }}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#ff4d36] px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#e53e28]"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>{editingRecord ? 'Nueva propiedad' : 'Dar de alta propiedad'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenHelp && (
+            <SectionHelpButton
+              tourId="mis-anuncios"
+              onClick={onOpenHelp}
+              label="Ver recorrido de Mis anuncios"
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (showForm && !editingRecord) {
+                setShowForm(false);
+              } else {
+                resetForm();
+                setShowForm(true);
+              }
+            }}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#ff4d36] px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#e53e28]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{editingRecord ? 'Nueva propiedad' : 'Dar de alta propiedad'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Unified Database Summary */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-[#dce3ec] bg-white p-3.5">
-          <p className="flex items-center gap-1 text-[11px] font-bold text-[#4f6278]">
-            <Database className="h-3.5 w-3.5 text-[#0f2342]" aria-hidden="true" />
-            <span>Total publicados</span>
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#06143d] tabular-nums">
-            {unifiedActiveCount}
-          </p>
+      {/* Summary: Admin sees full global breakdown; non-admin sees only their own published total */}
+      {isAdminView ? (
+        <div
+          data-testid="my-ads-admin-summary"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+        >
+          <div className="rounded-xl border border-[#dce3ec] bg-white p-3.5">
+            <p className="flex items-center gap-1 text-[11px] font-bold text-[#4f6278]">
+              <Database className="h-3.5 w-3.5 text-[#0f2342]" aria-hidden="true" />
+              <span>Total publicados</span>
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#06143d] tabular-nums">
+              {unifiedActiveCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#dce3ec] bg-white p-3.5">
+            <p className="text-[11px] font-bold text-[#4f6278]">Del listado importado</p>
+            <p className="mt-1 text-2xl font-extrabold text-[#0f2342] tabular-nums">
+              {catalogCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+            <p className="text-[11px] font-bold text-[#065f46]">Altas de propietario activas</p>
+            <p className="mt-1 text-2xl font-extrabold text-[#0b7a4b] tabular-nums">
+              {activeOwnerCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#dce3ec] bg-white p-3.5">
+            <p className="text-[11px] font-bold text-[#4f6278]">Mis propiedades</p>
+            <p className="mt-1 text-2xl font-extrabold text-[#0073b7] tabular-nums">
+              {myProperties.length}
+            </p>
+          </div>
         </div>
-        <div className="rounded-xl border border-[#dce3ec] bg-white p-3.5">
-          <p className="text-[11px] font-bold text-[#4f6278]">Del listado importado</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0f2342] tabular-nums">
-            {catalogCount}
-          </p>
+      ) : (
+        <div data-testid="my-ads-owner-summary" className="grid grid-cols-1 gap-3 sm:max-w-xs">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#065f46]">
+              <Database className="h-3.5 w-3.5 text-[#0b7a4b]" aria-hidden="true" />
+              <span>Total publicados</span>
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#0b7a4b] tabular-nums">
+              {myActivePublishedCount}
+            </p>
+          </div>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-          <p className="text-[11px] font-bold text-[#065f46]">Altas de propietario activas</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0b7a4b] tabular-nums">
-            {activeOwnerCount}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#dce3ec] bg-white p-3.5">
-          <p className="text-[11px] font-bold text-[#4f6278]">Mis propiedades</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0073b7] tabular-nums">
-            {myProperties.length}
-          </p>
-        </div>
-      </div>
+      )}
 
       {feedback && (
         <div

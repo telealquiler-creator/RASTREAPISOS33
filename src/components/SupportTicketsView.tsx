@@ -26,6 +26,7 @@ import {
   mergeSupportTickets,
   saveLocalTickets,
 } from '../lib/supportTickets';
+import { SectionHelpButton } from './SectionHelpButton';
 
 export const SUPPORT_EMAIL = 'telealquiler@gmail.com';
 
@@ -37,6 +38,7 @@ export interface SupportTicketsViewProps {
   supportMessages?: readonly SupportMessage[];
   onNavigate: (view: AppView) => void;
   onBackToAccount: () => void;
+  onOpenHelp?: () => void;
 }
 
 type TicketSortOption = 'newest' | 'oldest' | 'priority' | 'status';
@@ -93,6 +95,7 @@ export function SupportTicketsView({
   supportMessages = [],
   onNavigate,
   onBackToAccount,
+  onOpenHelp,
 }: SupportTicketsViewProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | TicketStatus>('all');
   const [sortBy, setSortBy] = useState<TicketSortOption>('newest');
@@ -238,6 +241,13 @@ export function SupportTicketsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onOpenHelp && (
+            <SectionHelpButton
+              tourId="tickets"
+              onClick={onOpenHelp}
+              label="Ver recorrido de Soporte"
+            />
+          )}
           <button
             type="button"
             onClick={onBackToAccount}
